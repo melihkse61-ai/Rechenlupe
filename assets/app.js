@@ -143,6 +143,112 @@
     calc();
   }
 
+  /* ---------- Lebensversicherung: kündigen, beitragsfrei oder weiterzahlen ---------- */
+  const fvAnnuity = (b, m, n) => m === 0 ? b * n : b * ((Math.pow(1 + m, n) - 1) / m) * (1 + m); // Zahlung zu Monatsbeginn
+  function irrMonthly(f) { // sucht die Nullstelle von f zwischen -4 % und +4 % pro Monat
+    let lo = -0.04, hi = 0.04;
+    const flo = f(lo), fhi = f(hi);
+    if (flo * fhi > 0) return null;
+    const up = flo < 0;
+    for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if ((f(mid) < 0) === up) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  const yearly = m => m === null ? null : (Math.pow(1 + m, 12) - 1) * 100;
+  function initLv() {
+    const ids = ['l_rkw', 'l_abl', 'l_bf', 'l_beitrag', 'l_jahre', 'l_alt'];
+    const save = remember('finanzlupe-lv', ids, null);
+    function calc() {
+      const R = num('l_rkw'), A = num('l_abl'), BF = num('l_bf'), b = num('l_beitrag'), n = Math.max(1, Math.round(num('l_jahre') * 12)), ra = num('l_alt');
+      const ma = Math.pow(1 + ra / 100, 1 / 12) - 1, grow = Math.pow(1 + ma, n), fvB = fvAnnuity(b, ma, n);
+      const opts = [
+        { k: 'Weiterzahlen', v: A },
+        { k: 'Beitragsfrei stellen', v: BF + fvB },
+        { k: 'Kündigen und anlegen', v: R * grow + fvB }
+      ];
+      const best = opts.reduce((a, c) => c.v > a.v ? c : a), second = opts.filter(o => o !== best).reduce((a, c) => c.v > a.v ? c : a);
+      // Restlaufzeitrendite: Was bringt der Vertrag ab heute, wenn man weiterzahlt?
+      const rWeiter = yearly(irrMonthly(m => R * Math.pow(1 + m, n) + fvAnnuity(b, m, n) - A));
+      const rFrei = R > 0 && BF > 0 ? (Math.pow(BF / R, 12 / n) - 1) * 100 : null;
+      const rBeitrag = b > 0 ? yearly(irrMonthly(m => fvAnnuity(b, m, n) - (A - BF))) : null;
+      const w = [];
+      if (BF > A) w.push('Die beitragsfreie Ablaufleistung ist höher als die bei Weiterzahlung. Bitte die Werte aus der Standmitteilung prüfen.');
+      if (BF < R) w.push('Die beitragsfreie Ablaufleistung liegt unter dem heutigen Rückkaufswert. Bitte prüfen.');
+      w.push('Bei Kündigung oder Beitragsfreistellung fällt der Todesfallschutz ganz oder teilweise weg. Brauchst du ihn, zum Beispiel für Familie oder Kredit, sichere ihn vorher mit einer günstigen Risikolebensversicherung ab.');
+      $('l_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
+      $('l_verdict').textContent = 'Am meisten bringt voraussichtlich';
+      $('l_big').textContent = best.k;
+      $('l_sub').textContent = 'Vorsprung zur zweitbesten Variante: ' + eur(best.v - second.v) + ' bis zum Vertragsende, vor Steuern.';
+      const mx = Math.max(1, ...opts.map(o => o.v));
+      $('l_bars').innerHTML = '<div><h3>Vermögen am Ende der Laufzeit</h3>' + opts.map(o => '<div class="row"><span>' + o.k.split(' ')[0] + '</span><div class="track"><i class="' + (o === best ? 'asset' : 'debt') + '" style="width:' + (o.v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(o.v) + '</span></div>').join('') + '</div>';
+      const f = v => v === null ? 'nicht berechenbar' : pct(v);
+      $('l_kv').innerHTML = kv([
+        ['Restlaufzeitrendite bei Weiterzahlung', f(rWeiter)],
+        ['Rendite des Guthabens bei Beitragsfreistellung', f(rFrei)],
+        ['Rendite der weiteren Beiträge', f(rBeitrag)],
+        ['Alternative Anlage (deine Annahme)', pct(ra)],
+        ['Noch zu zahlende Beiträge', eur(b * n)]
+      ]);
+      bar(best.k, '+' + eur(best.v - second.v));
+      save();
+    }
+    $('fl').addEventListener('input', calc);
+    $('fl').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  /* ---------- Altersvorsorgedepot ab 2027 ---------- */
+  function grundzulage(jahresbeitrag) {
+    if (jahresbeitrag < 120) return 0;
+    return Math.min(jahresbeitrag, 360) * 0.5 + Math.max(0, Math.min(jahresbeitrag, 1800) - 360) * 0.25;
+  }
+  function kinderzulage(jahresbeitrag, kinder) { return jahresbeitrag < 120 ? 0 : Math.min(jahresbeitrag, 300) * kinder; }
+  function initAvd() {
+    const seg = { jung: 'nein' };
+    const ids = ['a_beitrag', 'a_kinder', 'a_kjahre', 'a_alter', 'a_start', 'a_rend', 'a_kosten', 'a_gst'];
+    const save = remember('finanzlupe-avd', ids, seg);
+    function calc() {
+      const mon = num('a_beitrag'), y = mon * 12, kinder = Math.max(0, Math.round(num('a_kinder'))), kj = Math.max(0, Math.round(num('a_kjahre')));
+      const alter = Math.round(num('a_alter')), start = Math.max(65, Math.round(num('a_start'))), J = Math.max(1, start - alter);
+      const r = (num('a_rend') - num('a_kosten')) / 100, g = Math.pow(1 + r, 1 / 12) - 1, gst = num('a_gst') / 100;
+      const gz = grundzulage(y), kz = kinderzulage(y, kinder), bonus = seg.jung === 'ja' && y >= 120 ? 200 : 0;
+      let V = 0, V0 = 0, C = 0, Z = 0;
+      for (let j = 0; j < J; j++) {
+        for (let m = 0; m < 12; m++) { V += mon; V0 += mon; C += mon; V *= 1 + g; V0 *= 1 + g; }
+        const z = gz + (j < kj ? kz : 0) + (j === 0 ? bonus : 0); // Zulage wird nach Jahresende gutgeschrieben
+        V += z; Z += z;
+      }
+      const zJahr = gz + kz;
+      const abzug = Math.min(y, 1800) + zJahr, steuer = Math.max(0, abzug * gst - zJahr);
+      $('a_verdict').textContent = 'Staatliche Zulage pro Jahr';
+      $('a_big').textContent = eur(zJahr);
+      $('a_sub').textContent = y < 120 ? 'Unter 10 € im Monat gibt es keine Zulage. Der Mindesteigenbeitrag liegt bei 120 € im Jahr.'
+        : 'Auf ' + eur(y) + ' Eigenbeitrag legt der Staat ' + pct(zJahr / y * 100) + ' drauf.' + (bonus ? ' Dazu kommt einmalig der Berufseinsteigerbonus von 200 €.' : '');
+      const w = [];
+      if (y > 1800) w.push('Zulagen gibt es nur auf bis zu 1.800 € Eigenbeitrag im Jahr (150 € im Monat). Alles darüber wird nicht gefördert.');
+      if (num('a_start') < 65) w.push('Die Auszahlung beginnt frühestens mit 65. Der Rechner nimmt deshalb 65 an.');
+      $('a_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
+      const mx = Math.max(1, V);
+      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
+      $('a_bars').innerHTML = '<div><h3>Depotwert mit ' + start + ' Jahren</h3>' + row('Mit Zulagen', V, 'asset') + row('Ohne Zulagen', V0, 'debt') + '</div>';
+      $('a_kv').innerHTML = kv([
+        ['Grundzulage pro Jahr', eur(gz)],
+        ['Kinderzulage pro Jahr', eur(kz)],
+        ['Eigenbeiträge bis Rentenbeginn', eur(C)],
+        ['Zulagen bis Rentenbeginn', eur(Z)],
+        ['Depotwert bei Rentenbeginn', eur(V)],
+        ['Mögliche Steuerersparnis zusätzlich pro Jahr', eur(steuer)]
+      ]);
+      bar('Zulage pro Jahr', eur(zJahr));
+      save();
+    }
+    bindSeg(seg, calc);
+    $('fa').addEventListener('input', calc);
+    $('fa').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   if ($('fs')) initSondertilgung();
   if ($('fp')) initSparplan();
+  if ($('fl')) initLv();
+  if ($('fa')) initAvd();
 })();
