@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ETF-Sparplanrechner mit Steuern und Inflation | Finanzlupe</title>
+<meta name="description" content="Kostenloser ETF-Sparplanrechner: Endkapital, Steuern mit Teilfreistellung und Kaufkraft nach Inflation auf einen Blick.">
+<link rel="canonical" href="https://finanzlupe.de/etf-sparplanrechner/">
+<meta property="og:title" content="ETF-Sparplanrechner mit Steuern und Inflation | Finanzlupe">
+<meta property="og:description" content="Kostenloser ETF-Sparplanrechner: Endkapital, Steuern mit Teilfreistellung und Kaufkraft nach Inflation auf einen Blick.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta name="theme-color" content="#00a86b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><circle cx='12.5' cy='12.5' r='9' fill='%23ffd6e0' stroke='%2304140d' stroke-width='3'/><rect x='8' y='13' width='2.6' height='4' rx='.6' fill='%2304140d'/><rect x='11.4' y='10' width='2.6' height='7' rx='.6' fill='%2304140d'/><rect x='14.8' y='7.5' width='2.6' height='9.5' rx='.6' fill='%2304140d'/><path d='M19.5 19.5l7 7' stroke='%2304140d' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+<!-- Platz für Werbung: Hier kommt später der AdSense-Code hin -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Mit welcher Rendite sollte ich rechnen?", "acceptedAnswer": {"@type": "Answer", "text": "Ein weltweit gestreuter Aktien-ETF hat historisch langfristig grob 6 bis 7 % pro Jahr gebracht. Das ist kein Versprechen für die Zukunft. Rechne zur Sicherheit auch mit 4 oder 5 %."}}, {"@type": "Question", "name": "Wie werden ETF-Gewinne versteuert?", "acceptedAnswer": {"@type": "Answer", "text": "Beim Verkauf zahlst du Abgeltungsteuer plus Soli auf den Gewinn. Bei Aktien-ETFs sind 30 % des Gewinns steuerfrei (Teilfreistellung). Zusätzlich bleibt der Sparerpauschbetrag von 1.000 € pro Person und Jahr steuerfrei."}}, {"@type": "Question", "name": "Was ist die Vorabpauschale?", "acceptedAnswer": {"@type": "Answer", "text": "Bei thesaurierenden ETFs wird jedes Jahr ein kleiner Teil des Gewinns vorab versteuert. Diese Steuer wird beim späteren Verkauf angerechnet. Der Rechner lässt sie zur Vereinfachung weg, am Gesamtergebnis ändert sie wenig."}}, {"@type": "Question", "name": "Warum ist die Kaufkraft so viel niedriger?", "acceptedAnswer": {"@type": "Answer", "text": "Wegen der Inflation bekommst du für 100.000 € in 25 Jahren deutlich weniger als heute. Der Wert in heutigem Geld zeigt, was dir die Summe nach heutigen Preisen wert wäre."}}]}</script>
+</head>
+<body class="calc">
+<header class="top"><div class="wrap">
+<a class="brand" href="../"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9" fill="#ffd6e0" stroke="#04140d" stroke-width="3"/><rect x="8" y="13" width="2.6" height="4" rx=".6" fill="#04140d"/><rect x="11.4" y="10" width="2.6" height="7" rx=".6" fill="#04140d"/><rect x="14.8" y="7.5" width="2.6" height="9.5" rx=".6" fill="#04140d"/><path d="M19.5 19.5l7 7" stroke="#04140d" stroke-width="4" stroke-linecap="round"/></svg>Finanzlupe</a>
+<nav aria-label="Rechner"><a href="../sondertilgung-oder-anlegen/">Sondertilgung oder anlegen</a><a href="../etf-sparplanrechner/" aria-current="page">ETF-Sparplan</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="wrap">
+<div class="head"><h1>ETF-Sparplanrechner</h1><p>Wie viel wird aus deinem Sparplan? Mit Steuern beim Verkauf, Teilfreistellung und dem, was nach Inflation wirklich an Kaufkraft übrig bleibt.</p></div>
+<div class="grid">
+<form class="form" id="fp" novalidate>
+<p class="sample">Beispielwerte, trag deine eigenen Zahlen ein.</p>
+<div class="two"><div class="f"><label for="p_start">Startkapital</label><div class="in"><input id="p_start" inputmode="decimal" autocomplete="off" value="5000"><span>€</span></div></div><div class="f"><label for="p_rate">Monatliche Sparrate</label><div class="in"><input id="p_rate" inputmode="decimal" autocomplete="off" value="200"><span>€</span></div></div><div class="f"><label for="p_jahre">Laufzeit</label><div class="in"><input id="p_jahre" inputmode="decimal" autocomplete="off" value="25"><span>Jahre</span></div></div><div class="f"><label for="p_rend">Rendite nach Kosten</label><div class="in"><input id="p_rend" inputmode="decimal" autocomplete="off" value="6"><span>% p.a.</span></div></div><div class="f"><label for="p_dyn">Sparrate steigt jährlich um</label><div class="in"><input id="p_dyn" inputmode="decimal" autocomplete="off" value="0"><span>%</span></div></div><div class="f"><label for="p_inf">Inflation</label><div class="in"><input id="p_inf" inputmode="decimal" autocomplete="off" value="2"><span>% p.a.</span></div></div><div class="f"><label for="p_fb">Freier Sparerpauschbetrag</label><div class="in"><input id="p_fb" inputmode="decimal" autocomplete="off" value="1000"><span>€</span></div></div><div class="f"><label for="p_st">Steuersatz</label><div class="in"><input id="p_st" inputmode="decimal" autocomplete="off" value="26,375"><span>%</span></div></div></div>
+<small class="hint">Für Aktien-ETFs bleiben 30 % der Gewinne steuerfrei (Teilfreistellung).</small>
+</form>
+<div class="res" aria-live="polite">
+<div><div class="verdict">Depotwert nach <span id="p_j"></span> Jahren</div><div class="big num" id="p_big"></div><p class="sub" id="p_sub"></p></div>
+<div><div class="fig"><svg id="p_svg" role="img" aria-label="Entwicklung von Einzahlungen und Depotwert"></svg></div>
+<div class="leg"><span><b style="background:var(--em)"></b>Erträge</span><span><b style="background:var(--ink)"></b>Eingezahlt</span></div></div>
+<dl class="kv" id="p_kv"></dl>
+</div>
+</div>
+<div class="scroll"><table class="tbl" id="p_tbl"></table></div>
+<div class="ad-slot" id="ad-1"></div>
+<p class="sub" style="margin-top:18px;font-size:15px">Du überlegst, ob du lieber deinen Kredit schneller abbezahlst? Rechne es mit <a href="../sondertilgung-oder-anlegen/">Sondertilgung oder anlegen</a> durch.</p>
+</div></section>
+<section class="info band"><div class="wrap">
+<div class="cols"><div><h2>So rechnet der Rechner</h2><p>Die Sparrate wird jeden Monat angelegt und wächst mit der angenommenen Rendite. Die Rendite ist ein Durchschnitt, echte Kurse schwanken stark.</p></div><div><h2>Steuern</h2><p>Beim Verkauf zahlst du Abgeltungsteuer auf den Gewinn. Bei Aktien-ETFs sind 30 % davon steuerfrei, dazu kommt dein Sparerpauschbetrag.</p></div><div><h2>Inflation</h2><p>Der Wert in heutigem Geld zeigt, was du dir mit der Summe nach heutigen Preisen leisten könntest. Das ist die ehrlichere Zahl für die Planung.</p></div></div>
+<div class="faq"><h2>Häufige Fragen</h2><details><summary>Mit welcher Rendite sollte ich rechnen?</summary><p>Ein weltweit gestreuter Aktien-ETF hat historisch langfristig grob 6 bis 7 % pro Jahr gebracht. Das ist kein Versprechen für die Zukunft. Rechne zur Sicherheit auch mit 4 oder 5 %.</p></details><details><summary>Wie werden ETF-Gewinne versteuert?</summary><p>Beim Verkauf zahlst du Abgeltungsteuer plus Soli auf den Gewinn. Bei Aktien-ETFs sind 30 % des Gewinns steuerfrei (Teilfreistellung). Zusätzlich bleibt der Sparerpauschbetrag von 1.000 € pro Person und Jahr steuerfrei.</p></details><details><summary>Was ist die Vorabpauschale?</summary><p>Bei thesaurierenden ETFs wird jedes Jahr ein kleiner Teil des Gewinns vorab versteuert. Diese Steuer wird beim späteren Verkauf angerechnet. Der Rechner lässt sie zur Vereinfachung weg, am Gesamtergebnis ändert sie wenig.</p></details><details><summary>Warum ist die Kaufkraft so viel niedriger?</summary><p>Wegen der Inflation bekommst du für 100.000 € in 25 Jahren deutlich weniger als heute. Der Wert in heutigem Geld zeigt, was dir die Summe nach heutigen Preisen wert wäre.</p></details></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap"><span>Finanzlupe · Modellrechnungen, keine Anlage- oder Steuerberatung.</span><span><a href="../impressum/">Impressum</a> · <a href="../datenschutz/">Datenschutz</a></span></div></footer>
+<div class="mbar" aria-hidden="true"><span id="mb_l"></span><b class="num" id="mb_v"></b></div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

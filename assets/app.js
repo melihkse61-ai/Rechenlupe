@@ -1,0 +1,148 @@
+/* Finanzlupe Rechner. Alles läuft im Browser, es werden keine Daten verschickt. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const eur = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v));
+  const pct = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v) + ' %';
+  function num(id) {
+    let s = $(id).value.trim().replace(/[\s€%]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const v = parseFloat(s);
+    return isFinite(v) ? v : 0;
+  }
+  const kv = rows => rows.map(([k, v]) => '<dt>' + k + '</dt><dd class="num">' + v + '</dd>').join('');
+  function bar(label, value) { $('mb_l').textContent = label; $('mb_v').textContent = value; }
+
+  /* Eingaben im Browser merken */
+  function remember(key, ids, seg) {
+    try {
+      const o = JSON.parse(localStorage.getItem(key) || 'null');
+      if (o) { ids.forEach(i => { if (typeof o[i] === 'string') $(i).value = o[i]; }); if (seg && o.seg) Object.assign(seg, o.seg); }
+    } catch (e) { /* Speicher nicht verfügbar */ }
+    return () => { try { const o = { seg }; ids.forEach(i => o[i] = $(i).value); localStorage.setItem(key, JSON.stringify(o)); } catch (e) { /* egal */ } };
+  }
+  function bindSeg(seg, onChange) {
+    const sync = () => document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.val === seg[g.dataset.k]))));
+    document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const k = g.dataset.k; if (seg[k] === b.dataset.val) return;
+      seg[k] = b.dataset.val; sync(); onChange(k, b.dataset.val);
+    }));
+    sync();
+  }
+
+  /* ---------- Sondertilgung oder anlegen ---------- */
+  function sim(p, r) {
+    const N = Math.max(1, Math.round(p.jahre * 12)), g = Math.pow(1 + r / 100, 1 / 12) - 1, mz = p.zins / 100 / 12, t = p.st / 100, etf = p.art === 'etf';
+    const mk = () => ({ D: p.schuld, V: 0, C: 0, y: 0, zinsen: 0 });
+    const A = mk(), B = mk();
+    for (let m = 0; m < N; m++) {
+      const extra = (m % 12 === 0 && (p.modus === 'jahr' || m === 0)) ? p.sonder : 0;
+      for (const [s, tilg] of [[A, true], [B, false]]) {
+        let inv = 0;
+        if (extra) { if (tilg) { const pay = Math.min(extra, s.D); s.D -= pay; inv += extra - pay; } else inv += extra; }
+        const i = s.D * mz; s.zinsen += i;
+        const pay = Math.min(p.rate, s.D + i); s.D = s.D + i - pay; inv += p.rate - pay;
+        s.V += inv; s.C += inv; const e = s.V * g; s.V += e; s.y += e;
+        if (!etf && m % 12 === 11) { s.V -= Math.max(0, s.y - p.fb) * t; s.y = 0; }
+      }
+    }
+    for (const s of [A, B]) {
+      if (!etf && s.y > 0) { s.V -= Math.max(0, s.y - p.fb) * t; s.y = 0; }
+      if (etf) s.V -= Math.max(0, (s.V - s.C) * 0.7 - p.fb) * t;
+      s.net = s.V - s.D;
+    }
+    return { A, B, diff: A.net - B.net };
+  }
+  function breakeven(p) {
+    if (sim(p, 0).diff <= 0) return 0;
+    if (sim(p, 25).diff > 0) return null;
+    let lo = 0, hi = 25;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (sim(p, mid).diff > 0) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  }
+  function initSondertilgung() {
+    const seg = { modus: 'jahr', art: 'zins' };
+    const ids = ['s_schuld', 's_zins', 's_rate', 's_jahre', 's_sonder', 's_rend', 's_fb', 's_st'];
+    const save = remember('finanzlupe-sondertilgung', ids, seg);
+    function calc() {
+      const p = { schuld: num('s_schuld'), zins: num('s_zins'), rate: num('s_rate'), jahre: Math.min(40, num('s_jahre')), sonder: num('s_sonder'), rend: num('s_rend'), fb: num('s_fb'), st: num('s_st'), modus: seg.modus, art: seg.art };
+      const r = sim(p, p.rend), be = breakeven(p), w = [];
+      if (p.rate <= p.schuld * p.zins / 100 / 12) w.push('Die Rate deckt nicht einmal die Zinsen. Bitte Rate und Zins prüfen.');
+      if (p.modus === 'jahr' && p.sonder > p.schuld * 0.05) w.push('Viele Darlehen erlauben pro Jahr nur Sondertilgungen bis 5 % der ursprünglichen Darlehenssumme. Schau in deinen Vertrag.');
+      if (p.art === 'etf') w.push('Beim ETF ist die Rendite nicht garantiert. Die Sondertilgung spart den Kreditzins dagegen sicher.');
+      $('s_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
+      const win = r.diff >= 0;
+      $('s_verdict').textContent = win ? 'Die Sondertilgung liegt vorne um' : 'Das Anlegen liegt vorne um';
+      $('s_big').textContent = eur(Math.abs(r.diff));
+      $('s_sub').textContent = be === null ? 'Anlegen lohnt sich erst ab über 25 % Rendite nach Kosten, also praktisch nie.'
+        : be === 0 ? 'Anlegen lohnt sich hier schon ohne Rendite.'
+        : 'Anlegen lohnt sich erst ab einer Rendite von ' + pct(be) + ' pro Jahr nach Kosten.';
+      const mx = Math.max(1, r.A.D, r.B.D, r.A.V, r.B.V);
+      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
+      $('s_bars').innerHTML = '<div><h3>Mit Sondertilgung</h3>' + row('Restschuld', r.A.D, 'debt') + (r.A.V > 1 ? row('Guthaben', r.A.V, 'asset') : '') + '</div>'
+        + '<div><h3>Mit Anlegen</h3>' + row('Restschuld', r.B.D, 'debt') + row(p.art === 'etf' ? 'Depot' : 'Guthaben', r.B.V, 'asset') + '</div>';
+      const total = p.modus === 'jahr' ? p.sonder * Math.ceil(Math.round(p.jahre * 12) / 12) : p.sonder;
+      $('s_kv').innerHTML = kv([
+        ['Eingesetzter Betrag insgesamt', eur(total)],
+        ['Gesparte Kreditzinsen', eur(r.B.zinsen - r.A.zinsen)],
+        ['Erträge der Anlage nach Steuern', eur(r.B.V - r.B.C)],
+        ['Vermögen minus Schulden mit Sondertilgung', eur(r.A.net)],
+        ['Vermögen minus Schulden mit Anlegen', eur(r.B.net)]
+      ]);
+      bar(win ? 'Sondertilgung vorne' : 'Anlegen vorne', eur(Math.abs(r.diff)));
+      save();
+    }
+    bindSeg(seg, (k, v) => { if (k === 'art') $('s_rend').value = v === 'etf' ? '6' : '2,5'; calc(); });
+    $('fs').addEventListener('input', calc);
+    $('fs').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  /* ---------- ETF-Sparplan ---------- */
+  function initSparplan() {
+    const ids = ['p_start', 'p_rate', 'p_jahre', 'p_rend', 'p_dyn', 'p_inf', 'p_fb', 'p_st'];
+    const save = remember('finanzlupe-sparplan', ids, null);
+    const svg = $('p_svg');
+    let series = [];
+    function draw() {
+      const W = svg.clientWidth, H = svg.clientHeight;
+      if (!W || !H || series.length < 2) return;
+      const L = W < 520 ? 8 : 58, R = 10, T = 10, Bm = 26, n = series.length - 1, mx = Math.max(1, ...series.map(s => s.V));
+      const x = i => L + (W - L - R) * i / n, y = v => T + (H - T - Bm) * (1 - v / mx);
+      const area = k => 'M' + x(0) + ',' + y(0) + series.map((s, i) => 'L' + x(i).toFixed(1) + ',' + y(s[k]).toFixed(1)).join('') + 'L' + x(n) + ',' + y(0) + 'Z';
+      let ticks = '';
+      if (W >= 520) for (let k = 1; k <= 4; k++) {
+        const v = mx * k / 4;
+        ticks += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".15"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="12" fill="currentColor">' + Math.round(v / 1000) + ' Tsd.</text>';
+      }
+      const xl = [0, Math.round(n / 2), n].map(i => '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n ? 'end' : 'middle') + '" font-size="12" fill="currentColor">' + (i === 0 ? 'Start' : 'Jahr ' + i) + '</text>').join('');
+      svg.innerHTML = ticks + '<path d="' + area('V') + '" fill="#00a86b"/><path d="' + area('C') + '" fill="currentColor"/>' + xl;
+    }
+    const ro = new ResizeObserver(draw); ro.observe(svg);
+    function calc() {
+      const p = { start: num('p_start'), rate: num('p_rate'), J: Math.max(1, Math.min(60, Math.round(num('p_jahre')))), r: num('p_rend'), dyn: num('p_dyn'), inf: num('p_inf'), fb: num('p_fb'), st: num('p_st') };
+      const g = Math.pow(1 + p.r / 100, 1 / 12) - 1;
+      let V = p.start, C = p.start, rate = p.rate;
+      series = [{ y: 0, C, V }];
+      for (let y = 1; y <= p.J; y++) { for (let m = 0; m < 12; m++) { V += rate; C += rate; V *= 1 + g; } series.push({ y, C, V }); rate *= 1 + p.dyn / 100; }
+      const tax = Math.max(0, (V - C) * 0.7 - p.fb) * p.st / 100, net = V - tax, real = net / Math.pow(1 + p.inf / 100, p.J);
+      $('p_j').textContent = p.J; $('p_big').textContent = eur(V);
+      $('p_sub').textContent = 'Nach Steuern bleiben ' + eur(net) + '. Das entspricht heute einer Kaufkraft von ' + eur(real) + '.';
+      $('p_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Erträge', eur(V - C)], ['Steuern beim Verkauf', eur(tax)], ['Auszahlung nach Steuern', eur(net)], ['Kaufkraft in heutigem Geld', eur(real)]]);
+      const step = p.J <= 10 ? 1 : 5, rows = series.filter(s => s.y > 0 && (s.y % step === 0 || s.y === p.J));
+      $('p_tbl').innerHTML = '<thead><tr><th>Jahr</th><th>Eingezahlt</th><th>Erträge</th><th>Depotwert</th></tr></thead><tbody>'
+        + rows.map(s => '<tr><td>' + s.y + '</td><td class="num">' + eur(s.C) + '</td><td class="num">' + eur(s.V - s.C) + '</td><td class="num">' + eur(s.V) + '</td></tr>').join('') + '</tbody>';
+      draw();
+      bar('Depotwert nach ' + p.J + ' J.', eur(V));
+      save();
+    }
+    $('fp').addEventListener('input', calc);
+    $('fp').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  if ($('fs')) initSondertilgung();
+  if ($('fp')) initSparplan();
+})();
