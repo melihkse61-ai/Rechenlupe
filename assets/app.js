@@ -1,4 +1,4 @@
-/* Finanzlupe Rechner. Alles läuft im Browser, es werden keine Daten verschickt. */
+/* Rechenlupe Rechner. Alles läuft im Browser, es werden keine Daten verschickt. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -65,7 +65,7 @@
   function initSondertilgung() {
     const seg = { modus: 'jahr', art: 'zins' };
     const ids = ['s_schuld', 's_zins', 's_rate', 's_jahre', 's_sonder', 's_rend', 's_fb', 's_st'];
-    const save = remember('finanzlupe-sondertilgung', ids, seg);
+    const save = remember('rechenlupe-sondertilgung', ids, seg);
     function calc() {
       const p = { schuld: num('s_schuld'), zins: num('s_zins'), rate: num('s_rate'), jahre: Math.min(40, num('s_jahre')), sonder: num('s_sonder'), rend: num('s_rend'), fb: num('s_fb'), st: num('s_st'), modus: seg.modus, art: seg.art };
       const r = sim(p, p.rend), be = breakeven(p), w = [];
@@ -103,7 +103,7 @@
   /* ---------- ETF-Sparplan ---------- */
   function initSparplan() {
     const ids = ['p_start', 'p_rate', 'p_jahre', 'p_rend', 'p_dyn', 'p_inf', 'p_fb', 'p_st'];
-    const save = remember('finanzlupe-sparplan', ids, null);
+    const save = remember('rechenlupe-sparplan', ids, null);
     const svg = $('p_svg');
     let series = [];
     function draw() {
@@ -156,7 +156,7 @@
   const yearly = m => m === null ? null : (Math.pow(1 + m, 12) - 1) * 100;
   function initLv() {
     const ids = ['l_rkw', 'l_abl', 'l_bf', 'l_beitrag', 'l_jahre', 'l_alt'];
-    const save = remember('finanzlupe-lv', ids, null);
+    const save = remember('rechenlupe-lv', ids, null);
     function calc() {
       const R = num('l_rkw'), A = num('l_abl'), BF = num('l_bf'), b = num('l_beitrag'), n = Math.max(1, Math.round(num('l_jahre') * 12)), ra = num('l_alt');
       const ma = Math.pow(1 + ra / 100, 1 / 12) - 1, grow = Math.pow(1 + ma, n), fvB = fvAnnuity(b, ma, n);
@@ -205,7 +205,7 @@
   function initAvd() {
     const seg = { jung: 'nein' };
     const ids = ['a_beitrag', 'a_kinder', 'a_kjahre', 'a_alter', 'a_start', 'a_rend', 'a_kosten', 'a_gst'];
-    const save = remember('finanzlupe-avd', ids, seg);
+    const save = remember('rechenlupe-avd', ids, seg);
     function calc() {
       const mon = num('a_beitrag'), y = mon * 12, kinder = Math.max(0, Math.round(num('a_kinder'))), kj = Math.max(0, Math.round(num('a_kjahre')));
       const alter = Math.round(num('a_alter')), start = Math.max(65, Math.round(num('a_start'))), J = Math.max(1, start - alter);

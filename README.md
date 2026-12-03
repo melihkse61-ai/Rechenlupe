@@ -1,4 +1,4 @@
-# Finanzlupe
+# Rechenlupe
 
 Kostenlose Finanzrechner, gehostet mit GitHub Pages.
 
