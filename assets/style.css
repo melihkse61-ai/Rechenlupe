@@ -125,3 +125,6 @@ footer a{color:#cfe8da}
 @media(max-width:420px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:340px){.two{grid-template-columns:minmax(0,1fr)}}
 .scen h3{font-size:15px;margin:0 0 8px}
+
+.cmp{border-top:1px solid #e5e7eb;padding-top:16px;margin-top:4px}
+.cmp .verdict{margin-bottom:4px}

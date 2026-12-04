@@ -208,8 +208,8 @@
   function kinderzulage(jahresbeitrag, kinder) { return jahresbeitrag < 120 ? 0 : Math.min(jahresbeitrag, 300) * kinder; }
   function initAvd() {
     const seg = { jung: 'nein', kinder: '0' };
-    const ids = ['a_beitrag', 'a_alter', 'a_start', 'a_rend', 'a_kosten'];
-    const save = remember('rechenlupe-avd-v2', ids, seg);
+    const ids = ['a_beitrag', 'a_alter', 'a_start', 'a_rend', 'a_kosten', 'a_steuer', 'a_kosten2'];
+    const save = remember('rechenlupe-avd-v3', ids, seg);
     function calc() {
       const mon = num('a_beitrag'), y = mon * 12, kinder = parseInt(seg.kinder, 10) || 0;
       const alter = Math.round(num('a_alter')), start = Math.min(70, Math.max(65, Math.round(num('a_start')))), J = Math.max(1, start - alter);
@@ -239,6 +239,14 @@
         ['Zulagen bis Rentenbeginn', eur(Z)],
         ['Depotwert bei Rentenbeginn', eur(V)]
       ]);
+      const g2 = Math.pow(1 + (num('a_rend') - num('a_kosten2')) / 100, 1 / 12) - 1;
+      let E = 0;
+      for (let k = 0; k < J * 12; k++) { E += mon; E *= 1 + g2; }
+      const st = Math.min(60, Math.max(0, num('a_steuer'))) / 100;
+      const avdN = V * (1 - st), etfN = E - Math.max(0, E - C) * 0.7 * 0.26375, d = avdN - etfN;
+      $('a_cmp_sub').textContent = C <= 0 ? '' : (d >= 0 ? 'Nach Steuern liegt das Altersvorsorgedepot um ' + eur(d) + ' vorn. Dafür ist das Geld bis zur Rente gebunden, das normale Depot bleibt jederzeit verfügbar.'
+        : 'Nach Steuern liegt das normale Depot um ' + eur(-d) + ' vorn und bleibt dazu jederzeit verfügbar.');
+      $('a_cmp').innerHTML = tiles([['Altersvorsorgedepot nach Steuern', eur(avdN), d >= 0], ['Normaler ETF-Sparplan nach Steuern', eur(etfN), d < 0]]);
       bar('Zulage pro Jahr', eur(zJahr));
       save();
     }
