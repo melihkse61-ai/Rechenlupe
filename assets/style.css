@@ -141,7 +141,7 @@ footer a{color:#cfe8da}
 @media(min-width:700px){.chips{grid-template-columns:repeat(4,1fr)}}
 .chip{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;font-weight:800;color:var(--ink);text-decoration:none;background:var(--bg)}
 .chip span{font-size:13px;font-weight:700;color:var(--mut)}
-.chip.on{background:var(--ink);color:#fff}.chip.on span{color:#cfd}
+.chip.on{background:var(--ink);color:var(--bg)}.chip.on span{color:var(--bg);opacity:.75}
 .cat h2{font-size:22px;margin-bottom:8px}
 .list{display:grid;border-top:1px solid var(--line)}
 .list a{display:grid;gap:2px;padding:14px 28px 14px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;position:relative}
