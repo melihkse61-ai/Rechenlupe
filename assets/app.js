@@ -12,6 +12,7 @@
     return isFinite(v) ? v : 0;
   }
   const kv = rows => rows.map(([k, v]) => '<dt>' + k + '</dt><dd class="num">' + v + '</dd>').join('');
+  const tiles = arr => '<div class="tiles">' + arr.map(([l, v, a]) => '<div class="tile' + (a ? ' on' : '') + '"><span>' + l + '</span><b class="num">' + v + '</b></div>').join('') + '</div>';
   function bar(label, value) { $('mb_l').textContent = label; $('mb_v').textContent = value; }
 
   /* Eingaben im Browser merken */
@@ -81,8 +82,7 @@
         : 'Anlegen lohnt sich erst ab einer Rendite von ' + pct(be) + ' pro Jahr nach Kosten.';
       const mx = Math.max(1, r.A.D, r.B.D, r.A.V, r.B.V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('s_bars').innerHTML = '<div><h3>Mit Sondertilgung</h3>' + row('Restschuld', r.A.D, 'debt') + (r.A.V > 1 ? row('Guthaben', r.A.V, 'asset') : '') + '</div>'
-        + '<div><h3>Mit Anlegen</h3>' + row('Restschuld', r.B.D, 'debt') + row(p.art === 'etf' ? 'Depot' : 'Guthaben', r.B.V, 'asset') + '</div>';
+      $('s_bars').innerHTML = tiles([['Gesparte Kreditzinsen', eur(r.B.zinsen - r.A.zinsen), win], ['Erträge der Anlage nach Steuern', eur(r.B.V - r.B.C), !win], ['Restschuld am Ende mit Sondertilgung', eur(r.A.D)]]);
       const total = p.modus === 'jahr' ? p.sonder * Math.ceil(Math.round(p.jahre * 12) / 12) : p.sonder;
       $('s_kv').innerHTML = kv([
         ['Eingesetzter Betrag insgesamt', eur(total)],
@@ -118,7 +118,8 @@
         ticks += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".15"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="12" fill="currentColor">' + Math.round(v / 1000) + ' Tsd.</text>';
       }
       const xl = [0, Math.round(n / 2), n].map(i => '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n ? 'end' : 'middle') + '" font-size="12" fill="currentColor">' + (i === 0 ? 'Start' : 'Jahr ' + i) + '</text>').join('');
-      svg.innerHTML = ticks + '<path d="' + area('V') + '" fill="#00a86b"/><path d="' + area('C') + '" fill="currentColor"/>' + xl;
+      const line = k => 'M' + series.map((q, i) => x(i).toFixed(1) + ',' + y(q[k]).toFixed(1)).join('L');
+      svg.innerHTML = ticks + '<path d="' + area('V') + '" fill="#00a86b" fill-opacity=".14"/><path d="' + area('C') + '" fill="currentColor" fill-opacity=".10"/><path d="' + line('C') + '" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 4"/><path d="' + line('V') + '" fill="none" stroke="#00a86b" stroke-width="3"/>' + xl;
     }
     const ro = new ResizeObserver(draw); ro.observe(svg);
     function calc() {
@@ -130,6 +131,7 @@
       const tax = Math.max(0, (V - C) * 0.7 - p.fb) * p.st / 100, net = V - tax, real = net / Math.pow(1 + p.inf / 100, p.J);
       $('p_j').textContent = p.J; $('p_big').textContent = eur(V);
       $('p_sub').textContent = 'Nach Steuern bleiben ' + eur(net) + '. Das entspricht heute einer Kaufkraft von ' + eur(real) + '.';
+      $('p_tiles').innerHTML = tiles([['Eingezahlt', eur(C)], ['Erträge', eur(V - C), true], ['Nach Steuern', eur(net)]]);
       $('p_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Erträge', eur(V - C)], ['Steuern beim Verkauf', eur(tax)], ['Auszahlung nach Steuern', eur(net)], ['Kaufkraft in heutigem Geld', eur(real)]]);
       const step = p.J <= 10 ? 1 : 5, rows = series.filter(s => s.y > 0 && (s.y % step === 0 || s.y === p.J));
       $('p_tbl').innerHTML = '<thead><tr><th>Jahr</th><th>Eingezahlt</th><th>Erträge</th><th>Depotwert</th></tr></thead><tbody>'
@@ -179,7 +181,7 @@
       $('l_big').textContent = best.k;
       $('l_sub').textContent = 'Vorsprung zur zweitbesten Variante: ' + eur(best.v - second.v) + ' bis zum Vertragsende, vor Steuern.';
       const mx = Math.max(1, ...opts.map(o => o.v));
-      $('l_bars').innerHTML = '<div><h3>Vermögen am Ende der Laufzeit</h3>' + opts.map(o => '<div class="row"><span>' + o.k.split(' ')[0] + '</span><div class="track"><i class="' + (o === best ? 'asset' : 'debt') + '" style="width:' + (o.v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(o.v) + '</span></div>').join('') + '</div>';
+      $('l_bars').innerHTML = tiles(opts.map(o => [o.k, eur(o.v), o === best]));
       const f = v => v === null ? 'nicht berechenbar' : pct(v);
       $('l_kv').innerHTML = kv([
         ['Restlaufzeitrendite bei Weiterzahlung', f(rWeiter)],
@@ -227,7 +229,7 @@
       $('a_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
       const mx = Math.max(1, V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('a_bars').innerHTML = '<div><h3>Depotwert mit ' + start + ' Jahren</h3>' + row('Mit Zulagen', V, 'asset') + row('Ohne Zulagen', V0, 'debt') + '</div>';
+      $('a_bars').innerHTML = tiles([['Deine Beiträge', eur(C)], ['Zulagen vom Staat', eur(Z), true], ['Depot mit ' + start, eur(V)]]);
       $('a_kv').innerHTML = kv([
         ['Grundzulage pro Jahr', eur(gz)],
         ['Kinderzulage pro Jahr', eur(kz)],
@@ -269,7 +271,7 @@
       $('k_sub').textContent = 'So viel mehr Vermögen hast du am Ende mit Variante ' + cheap + '. Eingezahlt hast du in beiden Fällen ' + eur(A.C) + '.';
       const mx = Math.max(1, Z.V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('k_bars').innerHTML = '<div><h3>Depotwert am Ende</h3>' + row('Variante A', A.V, cheap === 'A' ? 'asset' : 'debt') + row('Variante B', B.V, cheap === 'B' ? 'asset' : 'debt') + row('Ohne Kosten', Z.V, 'debt') + '</div>';
+      $('k_bars').innerHTML = tiles([['Depot mit Variante A', eur(A.V), cheap === 'A'], ['Depot mit Variante B', eur(B.V), cheap === 'B'], ['Kosten von B insgesamt', eur(Z.V - B.V)]]);
       const gain = Math.max(1, Z.V - Z.C);
       $('k_kv').innerHTML = kv([
         ['Kosten insgesamt Variante A', eur(Z.V - A.V)],
@@ -300,7 +302,7 @@
         : 'Deine Zinsen schlagen die Inflation: Du gewinnst ' + eur(-loss) + ' an Kaufkraft.';
       const mx = Math.max(1, B, real);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('i_bars').innerHTML = '<div><h3>Kaufkraft</h3>' + row('Heute', B, 'debt') + row('In ' + J + ' J.', real, 'asset') + '</div>';
+      $('i_bars').innerHTML = tiles([['Heute', eur(B)], ['Kaufkraft in ' + J + ' Jahren', eur(real), true], ['Nötig, um die Kaufkraft zu halten', eur(need)]]);
       $('i_kv').innerHTML = kv([
         ['Kontostand nach ' + J + ' Jahren', eur(nominal)],
         ['Betrag, der nötig wäre, um die Kaufkraft zu halten', eur(need)],
@@ -336,7 +338,7 @@
       $('f_sub').textContent = 'Mit 18 Jahren sind es schon rund ' + eur(mit.v18) + '. Der Staat zahlt dafür insgesamt ' + eur(staat * 144) + (el ? ', ihr legt ' + eur(mit.C) + ' dazu.' : '.');
       const mx = Math.max(1, mit.vR, nur.vR);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('f_bars').innerHTML = '<div><h3>Depot mit ' + rente + ' Jahren</h3>' + row('Nur Staat', nur.vR, 'debt') + (el ? row('Mit euch', mit.vR, 'asset') : '') + '</div>';
+      $('f_bars').innerHTML = tiles([['Vom Staat', eur(staat * 144)], ['Mit 18 Jahren', eur(mit.v18)], ['Mit ' + rente + ' Jahren', eur(mit.vR), true]]);
       $('f_kv').innerHTML = kv([
         ['Zahlung vom Staat insgesamt', eur(staat * 144)],
         ['Eure Zuzahlung insgesamt', eur(mit.C)],
