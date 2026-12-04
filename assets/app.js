@@ -285,6 +285,36 @@
     calc();
   }
 
+  /* ---------- Inflation ---------- */
+  function initInflation() {
+    const ids = ['i_betrag', 'i_jahre', 'i_inf', 'i_zins'];
+    const save = remember('rechenlupe-inflation', ids, null);
+    function calc() {
+      const B = num('i_betrag'), J = Math.max(1, Math.min(80, Math.round(num('i_jahre')))), inf = num('i_inf') / 100, z = num('i_zins') / 100;
+      const nominal = B * Math.pow(1 + z, J), real = nominal / Math.pow(1 + inf, J), need = B * Math.pow(1 + inf, J);
+      const loss = B - real;
+      $('i_verdict').textContent = 'In ' + J + ' Jahren ist das Geld noch so viel wert';
+      $('i_big').textContent = eur(real);
+      $('i_sub').textContent = loss >= 0
+        ? 'Du verlierst ' + eur(loss) + ' Kaufkraft, das sind ' + pct(loss / Math.max(1, B) * 100) + '.'
+        : 'Deine Zinsen schlagen die Inflation: Du gewinnst ' + eur(-loss) + ' an Kaufkraft.';
+      const mx = Math.max(1, B, real);
+      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
+      $('i_bars').innerHTML = '<div><h3>Kaufkraft</h3>' + row('Heute', B, 'debt') + row('In ' + J + ' J.', real, 'asset') + '</div>';
+      $('i_kv').innerHTML = kv([
+        ['Kontostand nach ' + J + ' Jahren', eur(nominal)],
+        ['Betrag, der nötig wäre, um die Kaufkraft zu halten', eur(need)],
+        ['Preissteigerung insgesamt', pct((Math.pow(1 + inf, J) - 1) * 100)]
+      ]);
+      bar('Wert in ' + J + ' J.', eur(real));
+      save();
+    }
+    $('fi').addEventListener('input', calc);
+    $('fi').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  if ($('fi')) initInflation();
   if ($('fk')) initKosten();
   if ($('fs')) initSondertilgung();
   if ($('fp')) initSparplan();

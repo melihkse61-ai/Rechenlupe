@@ -19,14 +19,14 @@
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="../"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9" fill="#ffd6e0" stroke="#04140d" stroke-width="3"/><rect x="8" y="13" width="2.6" height="4" rx=".6" fill="#04140d"/><rect x="11.4" y="10" width="2.6" height="7" rx=".6" fill="#04140d"/><rect x="14.8" y="7.5" width="2.6" height="9.5" rx=".6" fill="#04140d"/><path d="M19.5 19.5l7 7" stroke="#04140d" stroke-width="4" stroke-linecap="round"/></svg>Rechenlupe</a>
-<nav aria-label="Rechner"><a href="../sondertilgung-oder-anlegen/">Sondertilgung</a><a href="../etf-sparplanrechner/">ETF-Sparplan</a><a href="../etf-vergleich/" aria-current="page">ETF-Vergleich</a><a href="../altersvorsorgedepot-rechner/">Altersvorsorgedepot</a><a href="../lebensversicherung-kuendigen-rechner/">Lebensversicherung</a><a href="../fondskosten-rechner/">Fondskosten</a></nav>
+<nav aria-label="Rechner"><a href="../sondertilgung-oder-anlegen/">Sondertilgung</a><a href="../etf-sparplanrechner/">ETF-Sparplan</a><a href="../etf-vergleich/" aria-current="page">ETF-Vergleich</a><a href="../altersvorsorgedepot-rechner/">Altersvorsorgedepot</a><a href="../lebensversicherung-kuendigen-rechner/">Lebensversicherung</a><a href="../fondskosten-rechner/">Fondskosten</a><a href="../inflationsrechner/">Inflation</a></nav>
 </div></header>
 <main>
 <style>.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tvbox{margin-top:18px;border:2px solid var(--ink);border-radius:14px;overflow:hidden;min-height:460px;position:relative;background:var(--soft)}.tvph{position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:var(--pk)}.tvph p{max-width:52ch;margin:0 auto}.tvph button{font:inherit;font-weight:800;font-size:17px;min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;justify-self:center}#tv{height:460px}</style>
 <section class="band"><div class="wrap">
 <div class="head"><h1>ETF-Vergleich</h1><p>Wie haben sich MSCI World, S&amp;P 500, Schwellenländer und Co. entwickelt? Wähle bis zu drei Märkte aus und vergleiche ihre Entwicklung in Prozent.</p></div>
-<div style="margin-top:22px"><div class="chips" id="chips"><button type="button" class="chip" data-sym="AMEX:URTH" aria-pressed="false">MSCI World</button><button type="button" class="chip" data-sym="AMEX:VT" aria-pressed="false">Welt inkl. Schwellenländer</button><button type="button" class="chip" data-sym="AMEX:SPY" aria-pressed="false">S&amp;P 500</button><button type="button" class="chip" data-sym="AMEX:EEM" aria-pressed="false">Schwellenländer</button><button type="button" class="chip" data-sym="NASDAQ:QQQ" aria-pressed="false">Nasdaq 100</button><button type="button" class="chip" data-sym="AMEX:EWG" aria-pressed="false">Deutschland</button></div><p class="hint" id="chiphint" style="margin:8px 0 0">Bis zu drei auswählen. Die Linien zeigen die Wertentwicklung in Prozent.</p></div>
+<div style="margin-top:22px"><div class="chips" id="chips"><button type="button" class="chip" data-sym="AMEX:URTH" aria-pressed="false">MSCI World</button><button type="button" class="chip" data-sym="AMEX:VT" aria-pressed="false">Welt inkl. Schwellenländer</button><button type="button" class="chip" data-sym="AMEX:SPY" aria-pressed="false">S&amp;P 500</button><button type="button" class="chip" data-sym="AMEX:EEM" aria-pressed="false">Schwellenländer</button><button type="button" class="chip" data-sym="NASDAQ:QQQ" aria-pressed="false">Nasdaq 100</button><button type="button" class="chip" data-sym="AMEX:EWG" aria-pressed="false">Deutschland</button></div><p class="hint" id="chiphint" style="margin:8px 0 0">Bis zu drei auswählen. Die Linien zeigen die Wertentwicklung in Prozent.</p><button type="button" class="chip" id="tvsearch" style="margin-top:10px">Eigenen Fonds oder Aktie suchen</button></div>
 <div class="tvbox"><div class="tvph" id="tvph"><strong style="font-size:20px">Chart laden</strong><p>Der Chart wird von TradingView bereitgestellt. Beim Laden werden Daten wie deine IP-Adresse an TradingView in den USA übertragen. Mehr dazu in der <a href="../datenschutz/">Datenschutzerklärung</a>.</p><button type="button" id="tvload">Chart anzeigen</button><label class="hint" style="display:flex;gap:8px;align-items:center;justify-content:center"><input type="checkbox" id="tvremember"> Für diesen Browser merken</label></div><div id="tv"></div></div>
 <div class="ad-slot" id="ad-1"></div>
 <p class="sub" style="margin-top:18px;font-size:15px">Was aus einer monatlichen Sparrate werden kann, rechnest du mit dem <a href="../etf-sparplanrechner/">ETF-Sparplanrechner</a> aus.</p>
@@ -40,14 +40,14 @@
 </main>
 <script>
 (function(){
-  var sel=['AMEX:URTH','AMEX:SPY'],loaded=false,KEY='rechenlupe-tv-ok';
+  var sel=['AMEX:URTH','AMEX:SPY'],loaded=false,free=false,KEY='rechenlupe-tv-ok';
   var chips=document.querySelectorAll('#chips .chip');
   function sync(){chips.forEach(function(c){c.setAttribute('aria-pressed',String(sel.indexOf(c.dataset.sym)>-1))})}
   function render(){
     var box=document.getElementById('tv');box.innerHTML='';
     var w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';
     var inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.height='calc(100% - 32px)';w.appendChild(inner);
-    var cfg={autosize:true,symbol:sel[0],interval:'W',range:'60M',timezone:'Europe/Berlin',theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),style:'2',locale:'de_DE',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,hide_legend:false,hide_volume:true,save_image:false,calendar:false,details:false,withdateranges:true,support_host:'https://www.tradingview.com',
+    var cfg={autosize:true,symbol:sel[0],interval:'W',range:'60M',timezone:'Europe/Berlin',theme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),style:'2',locale:'de_DE',allow_symbol_change:free,hide_top_toolbar:!free,hide_side_toolbar:true,hide_legend:false,hide_volume:true,save_image:false,calendar:false,details:false,withdateranges:true,support_host:'https://www.tradingview.com',
       compareSymbols:sel.slice(1).map(function(s){return{symbol:s,position:'SameScale'}})};
     var sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;sc.text=JSON.stringify(cfg);w.appendChild(sc);
     box.appendChild(w);
@@ -58,6 +58,7 @@
     if(i>-1){if(sel.length>1)sel.splice(i,1)}else{if(sel.length>=3)sel.shift();sel.push(c.dataset.sym)}
     sync();if(loaded)render();
   })});
+  document.getElementById('tvsearch').addEventListener('click',function(){free=!free;this.setAttribute('aria-pressed',String(free));this.textContent=free?'Zurück zur einfachen Ansicht':'Eigenen Fonds oder Aktie suchen';if(loaded)render()});
   document.getElementById('tvload').addEventListener('click',function(){try{if(document.getElementById('tvremember').checked)localStorage.setItem(KEY,'1')}catch(e){}load()});
   sync();try{if(localStorage.getItem(KEY)==='1')load()}catch(e){}
 })();

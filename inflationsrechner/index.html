@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inflationsrechner: Was ist mein Geld später noch wert? | Rechenlupe</title>
+<meta name="description" content="Kostenloser Inflationsrechner: So viel Kaufkraft verliert dein Geld in 5, 10 oder 20 Jahren, mit und ohne Zinsen.">
+<link rel="canonical" href="https://rechenlupe.de/inflationsrechner/">
+<meta property="og:title" content="Inflationsrechner: Was ist mein Geld später noch wert? | Rechenlupe">
+<meta property="og:description" content="Kostenloser Inflationsrechner: So viel Kaufkraft verliert dein Geld in 5, 10 oder 20 Jahren, mit und ohne Zinsen.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta name="theme-color" content="#00a86b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><circle cx='12.5' cy='12.5' r='9' fill='%23ffd6e0' stroke='%2304140d' stroke-width='3'/><rect x='8' y='13' width='2.6' height='4' rx='.6' fill='%2304140d'/><rect x='11.4' y='10' width='2.6' height='7' rx='.6' fill='%2304140d'/><rect x='14.8' y='7.5' width='2.6' height='9.5' rx='.6' fill='%2304140d'/><path d='M19.5 19.5l7 7' stroke='%2304140d' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6804484601365758" crossorigin="anonymous"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Was bedeutet Inflation für mein Erspartes?", "acceptedAnswer": {"@type": "Answer", "text": "Inflation heißt, dass Preise steigen. Für denselben Betrag bekommst du später weniger. Liegt dein Geld ohne Zinsen auf dem Konto, verliert es jedes Jahr an Kaufkraft, auch wenn der Kontostand gleich bleibt."}}, {"@type": "Question", "name": "Welche Inflationsrate ist realistisch?", "acceptedAnswer": {"@type": "Answer", "text": "Die Europäische Zentralbank strebt mittelfristig 2 % pro Jahr an. In einzelnen Jahren kann die Inflation aber deutlich darüber oder darunter liegen."}}, {"@type": "Question", "name": "Wie schütze ich mich vor Inflation?", "acceptedAnswer": {"@type": "Answer", "text": "Geld, das du kurzfristig brauchst, gehört aufs Tagesgeldkonto. Damit wird zumindest ein Teil der Inflation ausgeglichen. Für lange Zeiträume schlagen breit gestreute Aktienanlagen die Inflation historisch meist deutlich, schwanken dafür aber stark."}}]}</script>
+</head>
+<body class="calc">
+<header class="top"><div class="wrap">
+<a class="brand" href="../"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9" fill="#ffd6e0" stroke="#04140d" stroke-width="3"/><rect x="8" y="13" width="2.6" height="4" rx=".6" fill="#04140d"/><rect x="11.4" y="10" width="2.6" height="7" rx=".6" fill="#04140d"/><rect x="14.8" y="7.5" width="2.6" height="9.5" rx=".6" fill="#04140d"/><path d="M19.5 19.5l7 7" stroke="#04140d" stroke-width="4" stroke-linecap="round"/></svg>Rechenlupe</a>
+<nav aria-label="Rechner"><a href="../sondertilgung-oder-anlegen/">Sondertilgung</a><a href="../etf-sparplanrechner/">ETF-Sparplan</a><a href="../etf-vergleich/">ETF-Vergleich</a><a href="../altersvorsorgedepot-rechner/">Altersvorsorgedepot</a><a href="../lebensversicherung-kuendigen-rechner/">Lebensversicherung</a><a href="../fondskosten-rechner/">Fondskosten</a><a href="../inflationsrechner/" aria-current="page">Inflation</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="wrap">
+<div class="head"><h1>Inflationsrechner</h1><p>Was ist dein Geld in einigen Jahren noch wert? Der Rechner zeigt, wie viel Kaufkraft die Inflation dir nimmt.</p></div>
+<div class="grid">
+<form class="form" id="fi" novalidate>
+<p class="sample">Beispielwerte, trag deine eigenen Zahlen ein.</p>
+<div class="f"><label for="i_betrag">Betrag heute</label><div class="in"><input id="i_betrag" inputmode="decimal" autocomplete="off" value="10000"><span>€</span></div></div>
+<div class="two"><div class="f"><label for="i_jahre">Zeitraum</label><div class="in"><input id="i_jahre" inputmode="decimal" autocomplete="off" value="10"><span>Jahre</span></div></div><div class="f"><label for="i_inf">Inflation</label><div class="in"><input id="i_inf" inputmode="decimal" autocomplete="off" value="2,5"><span>% p.a.</span></div></div></div>
+<details class="more"><summary>Mehr Optionen</summary><div class="more-in"><div class="f"><label for="i_zins">Zinsen auf dem Konto</label><div class="in"><input id="i_zins" inputmode="decimal" autocomplete="off" value="0"><span>% p.a.</span></div><small>Zum Beispiel Tagesgeld. Vor Steuern.</small></div></div></details>
+</form>
+<div class="res" aria-live="polite">
+<div><div class="verdict" id="i_verdict"></div><div class="big num" id="i_big"></div><p class="sub" id="i_sub"></p></div>
+<div class="bars" id="i_bars"></div>
+<details class="more res-more"><summary>Details anzeigen</summary><dl class="kv" id="i_kv"></dl></details>
+</div>
+</div>
+<div class="ad-slot" id="ad-1"></div>
+</div></section>
+<section class="info band"><div class="wrap">
+<div class="cols"><div><h2>So rechnet der Rechner</h2><p>Die Inflation wird jedes Jahr auf die Preise aufgeschlagen. Die Kaufkraft zeigt, was dein Geld nach dem Zeitraum noch in heutigen Preisen wert ist.</p></div><div><h2>Mit Zinsen</h2><p>Unter „Mehr Optionen“ kannst du Zinsen eintragen. Dann siehst du, ob dein Konto die Inflation ausgleicht oder ob du trotzdem verlierst.</p></div></div>
+<div class="faq"><h2>Häufige Fragen</h2><details><summary>Was bedeutet Inflation für mein Erspartes?</summary><p>Inflation heißt, dass Preise steigen. Für denselben Betrag bekommst du später weniger. Liegt dein Geld ohne Zinsen auf dem Konto, verliert es jedes Jahr an Kaufkraft, auch wenn der Kontostand gleich bleibt.</p></details><details><summary>Welche Inflationsrate ist realistisch?</summary><p>Die Europäische Zentralbank strebt mittelfristig 2 % pro Jahr an. In einzelnen Jahren kann die Inflation aber deutlich darüber oder darunter liegen.</p></details><details><summary>Wie schütze ich mich vor Inflation?</summary><p>Geld, das du kurzfristig brauchst, gehört aufs Tagesgeldkonto. Damit wird zumindest ein Teil der Inflation ausgeglichen. Für lange Zeiträume schlagen breit gestreute Aktienanlagen die Inflation historisch meist deutlich, schwanken dafür aber stark.</p></details></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap"><span>Rechenlupe · Modellrechnungen, keine Anlage- oder Steuerberatung.</span><span><a href="../impressum/">Impressum</a> · <a href="../datenschutz/">Datenschutz</a></span></div></footer>
+<div class="mbar" aria-hidden="true"><span id="mb_l"></span><b class="num" id="mb_v"></b></div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

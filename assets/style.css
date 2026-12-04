@@ -106,3 +106,7 @@ footer a{color:#cfe8da}
 .more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--emd)}
 .more-in{display:grid;gap:14px;padding-top:6px}
 .seg4{grid-template-columns:repeat(4,1fr)}
+.res-more{border-top:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.res-more summary{color:var(--ink)}
+.res-more .kv{border-top:0;padding-top:4px}
+.res .bars .row{grid-template-columns:5.5em minmax(0,1fr) auto}
