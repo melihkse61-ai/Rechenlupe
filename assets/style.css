@@ -110,3 +110,7 @@ footer a{color:#cfe8da}
 .res-more summary{color:var(--ink)}
 .res-more .kv{border-top:0;padding-top:4px}
 .res .bars .row{grid-template-columns:5.5em minmax(0,1fr) auto}
+.grp{padding-block:clamp(20px,3vw,40px)}.grp h2,.rel h2{font-size:26px;margin-bottom:14px}
+.grp+.grp{padding-top:0}.card h3{font-size:21px;margin:0}
+.rel{border-top:2px solid var(--ink)}
+.hero h1{font-size:clamp(30px,6vw,58px);hyphens:manual}

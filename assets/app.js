@@ -314,6 +314,44 @@
     calc();
   }
 
+  /* ---------- Frühstart-Rente ---------- */
+  function initFruehstart() {
+    const ids = ['f_jahr', 'f_eltern', 'f_rend', 'f_rente'];
+    const save = remember('rechenlupe-fruehstart', ids, null);
+    function grow(stateM, parentM, g, rente) {
+      let V = 0, C = 0;
+      for (let m = 0; m < 144; m++) { V += stateM + parentM; C += parentM; V *= 1 + g; }
+      const v18 = V;
+      return { v18, vR: v18 * Math.pow(1 + g, 12 * Math.max(0, rente - 18)), C };
+    }
+    function calc() {
+      const jahr = Math.round(num('f_jahr')), el = Math.max(0, num('f_eltern')), rente = Math.min(70, Math.max(65, Math.round(num('f_rente'))));
+      const g = Math.pow(1 + num('f_rend') / 100, 1 / 12) - 1, staat = jahr >= 2020 ? 10 : 0;
+      const mit = grow(staat, el, g, rente), nur = grow(staat, 0, g, rente);
+      const w = [];
+      if (jahr < 2020) w.push('Für Kinder, die vor 2020 geboren sind, zahlt der Staat nichts. Ein Altersvorsorgedepot für das Kind ist trotzdem möglich, dann nur mit euren eigenen Beiträgen.');
+      $('f_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
+      $('f_verdict').textContent = 'Mögliches Depot mit ' + rente + ' Jahren';
+      $('f_big').textContent = eur(mit.vR);
+      $('f_sub').textContent = 'Mit 18 Jahren sind es schon rund ' + eur(mit.v18) + '. Der Staat zahlt dafür insgesamt ' + eur(staat * 144) + (el ? ', ihr legt ' + eur(mit.C) + ' dazu.' : '.');
+      const mx = Math.max(1, mit.vR, nur.vR);
+      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
+      $('f_bars').innerHTML = '<div><h3>Depot mit ' + rente + ' Jahren</h3>' + row('Nur Staat', nur.vR, 'debt') + (el ? row('Mit euch', mit.vR, 'asset') : '') + '</div>';
+      $('f_kv').innerHTML = kv([
+        ['Zahlung vom Staat insgesamt', eur(staat * 144)],
+        ['Eure Zuzahlung insgesamt', eur(mit.C)],
+        ['Depot mit 18 Jahren', eur(mit.v18)],
+        ['Depot mit ' + rente + ' Jahren', eur(mit.vR)]
+      ]);
+      bar('Depot mit ' + rente, eur(mit.vR));
+      save();
+    }
+    $('ff').addEventListener('input', calc);
+    $('ff').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  if ($('ff')) initFruehstart();
   if ($('fi')) initInflation();
   if ($('fk')) initKosten();
   if ($('fs')) initSondertilgung();
