@@ -326,6 +326,43 @@
     calc();
   }
 
+
+  /* ---------- Haushaltsrechner ---------- */
+  function initHaushalt() {
+    const ids = ['h_ein', 'h_miete', 'h_vertr', 'h_vers', 'h_mob', 'h_leb', 'h_frei', 'h_ein2', 'h_kredit', 'h_sonst'];
+    const save = remember('rechenlupe-haushalt', ids, null);
+    function calc() {
+      const v = id => Math.max(0, num(id));
+      const ein = v('h_ein') + v('h_ein2');
+      const fix = v('h_miete') + v('h_vertr') + v('h_vers') + v('h_mob') + v('h_kredit');
+      const leb = v('h_leb'), frei = v('h_frei') + v('h_sonst');
+      const aus = fix + leb + frei, rest = ein - aus;
+      const q = ein > 0 ? rest / ein * 100 : 0;
+      $('h_verdict').textContent = rest >= 0 ? 'Am Monatsende bleiben übrig' : 'Am Monatsende fehlen';
+      $('h_big').textContent = eur(Math.abs(rest));
+      $('h_sub').textContent = ein <= 0 ? 'Trag dein Nettoeinkommen ein.'
+        : rest < 0 ? 'Deine Ausgaben sind höher als deine Einnahmen. Schau zuerst bei Freizeit, Abos und Verträgen nach Einsparmöglichkeiten.'
+        : q >= 20 ? 'Das sind ' + pct(q) + ' deines Einkommens. Sehr gut, damit erreichst du die Faustregel von 20 %.'
+        : q >= 10 ? 'Das sind ' + pct(q) + ' deines Einkommens. Ein guter Wert, als Faustregel gelten 20 %.'
+        : 'Das sind ' + pct(q) + ' deines Einkommens. Als Faustregel gelten 20 %, aber jeder gesparte Betrag zählt.';
+      $('h_tiles').innerHTML = tiles([['Feste Kosten', eur(fix)], ['Leben und Freizeit', eur(leb + frei)], ['Übrig pro Jahr', eur(rest * 12), true]]);
+      const p = x => ein > 0 ? pct(x / ein * 100) : '0 %';
+      $('h_kv').innerHTML = kv([
+        ['Einnahmen gesamt', eur(ein)],
+        ['Ausgaben gesamt', eur(aus)],
+        ['Grundbedarf (Ziel etwa 50 %)', p(fix + leb)],
+        ['Wünsche und Freizeit (Ziel etwa 30 %)', p(frei)],
+        ['Sparen (Ziel etwa 20 %)', p(Math.max(0, rest))],
+        ['Anteil der Miete am Einkommen', p(v('h_miete'))]
+      ]);
+      bar(rest >= 0 ? 'Übrig im Monat' : 'Fehlt im Monat', eur(Math.abs(rest)));
+      save();
+    }
+    $('fh').addEventListener('input', calc);
+    $('fh').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   /* ---------- Frühstart-Rente ---------- */
   function initFruehstart() {
     const ids = ['f_jahr', 'f_eltern', 'f_rend', 'f_rente'];
@@ -365,6 +402,7 @@
 
   if ($('ff')) initFruehstart();
   if ($('fi')) initInflation();
+  if ($('fh')) initHaushalt();
   const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
