@@ -203,29 +203,27 @@
   }
   function kinderzulage(jahresbeitrag, kinder) { return jahresbeitrag < 120 ? 0 : Math.min(jahresbeitrag, 300) * kinder; }
   function initAvd() {
-    const seg = { jung: 'nein' };
-    const ids = ['a_beitrag', 'a_kinder', 'a_kjahre', 'a_alter', 'a_start', 'a_rend', 'a_kosten', 'a_gst'];
-    const save = remember('rechenlupe-avd', ids, seg);
+    const seg = { jung: 'nein', kinder: '0' };
+    const ids = ['a_beitrag', 'a_alter', 'a_start', 'a_rend', 'a_kosten'];
+    const save = remember('rechenlupe-avd-v2', ids, seg);
     function calc() {
-      const mon = num('a_beitrag'), y = mon * 12, kinder = Math.max(0, Math.round(num('a_kinder'))), kj = Math.max(0, Math.round(num('a_kjahre')));
-      const alter = Math.round(num('a_alter')), start = Math.max(65, Math.round(num('a_start'))), J = Math.max(1, start - alter);
-      const r = (num('a_rend') - num('a_kosten')) / 100, g = Math.pow(1 + r, 1 / 12) - 1, gst = num('a_gst') / 100;
+      const mon = num('a_beitrag'), y = mon * 12, kinder = parseInt(seg.kinder, 10) || 0;
+      const alter = Math.round(num('a_alter')), start = Math.min(70, Math.max(65, Math.round(num('a_start')))), J = Math.max(1, start - alter);
+      const r = (num('a_rend') - num('a_kosten')) / 100, g = Math.pow(1 + r, 1 / 12) - 1;
       const gz = grundzulage(y), kz = kinderzulage(y, kinder), bonus = seg.jung === 'ja' && y >= 120 ? 200 : 0;
       let V = 0, V0 = 0, C = 0, Z = 0;
       for (let j = 0; j < J; j++) {
         for (let m = 0; m < 12; m++) { V += mon; V0 += mon; C += mon; V *= 1 + g; V0 *= 1 + g; }
-        const z = gz + (j < kj ? kz : 0) + (j === 0 ? bonus : 0); // Zulage wird nach Jahresende gutgeschrieben
+        const z = gz + (j < 18 ? kz : 0) + (j === 0 ? bonus : 0);
         V += z; Z += z;
       }
       const zJahr = gz + kz;
-      const abzug = Math.min(y, 1800) + zJahr, steuer = Math.max(0, abzug * gst - zJahr);
       $('a_verdict').textContent = 'Staatliche Zulage pro Jahr';
       $('a_big').textContent = eur(zJahr);
-      $('a_sub').textContent = y < 120 ? 'Unter 10 € im Monat gibt es keine Zulage. Der Mindesteigenbeitrag liegt bei 120 € im Jahr.'
-        : 'Auf ' + eur(y) + ' Eigenbeitrag legt der Staat ' + pct(zJahr / y * 100) + ' drauf.' + (bonus ? ' Dazu kommt einmalig der Berufseinsteigerbonus von 200 €.' : '');
+      $('a_sub').textContent = y < 120 ? 'Unter 10 € im Monat gibt es keine Zulage. Der Mindestbeitrag liegt bei 120 € im Jahr.'
+        : 'Auf ' + eur(y) + ' Eigenbeitrag legt der Staat ' + pct(zJahr / y * 100) + ' drauf.' + (bonus ? ' Dazu kommt einmalig der Bonus von 200 € für unter 25-Jährige.' : '');
       const w = [];
       if (y > 1800) w.push('Zulagen gibt es nur auf bis zu 1.800 € Eigenbeitrag im Jahr (150 € im Monat). Alles darüber wird nicht gefördert.');
-      if (num('a_start') < 65) w.push('Die Auszahlung beginnt frühestens mit 65. Der Rechner nimmt deshalb 65 an.');
       $('a_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
       const mx = Math.max(1, V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
@@ -235,8 +233,7 @@
         ['Kinderzulage pro Jahr', eur(kz)],
         ['Eigenbeiträge bis Rentenbeginn', eur(C)],
         ['Zulagen bis Rentenbeginn', eur(Z)],
-        ['Depotwert bei Rentenbeginn', eur(V)],
-        ['Mögliche Steuerersparnis zusätzlich pro Jahr', eur(steuer)]
+        ['Depotwert bei Rentenbeginn', eur(V)]
       ]);
       bar('Zulage pro Jahr', eur(zJahr));
       save();

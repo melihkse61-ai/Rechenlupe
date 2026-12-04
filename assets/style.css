@@ -102,3 +102,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
 footer a{color:#cfe8da}
 .mbar{display:none}
 @media(max-width:760px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);font-weight:700;font-size:15px}.mbar b{font-size:20px}body.calc{padding-bottom:64px}}
+.more{border-top:1.5px solid var(--line);padding-top:6px}
+.more summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--emd)}
+.more-in{display:grid;gap:14px;padding-top:6px}
+.seg4{grid-template-columns:repeat(4,1fr)}
