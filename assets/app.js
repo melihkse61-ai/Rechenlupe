@@ -131,6 +131,8 @@
       const tax = Math.max(0, (V - C) * 0.7 - p.fb) * p.st / 100, net = V - tax, real = net / Math.pow(1 + p.inf / 100, p.J);
       $('p_j').textContent = p.J; $('p_big').textContent = eur(V);
       $('p_sub').textContent = 'Nach Steuern bleiben ' + eur(net) + '. Das entspricht heute einer Kaufkraft von ' + eur(real) + '.';
+      const sim2 = rr => { const gg = Math.pow(1 + Math.max(0, rr) / 100, 1 / 12) - 1; let v = p.start, q = p.rate; for (let y = 1; y <= p.J; y++) { for (let m = 0; m < 12; m++) { v += q; v *= 1 + gg; } q *= 1 + p.dyn / 100; } return v; };
+      $('p_scen').innerHTML = '<h3>Drei Szenarien, vor Steuern</h3>' + tiles([['Schwächer (' + pct(Math.max(0, p.r - 3)) + ')', eur(sim2(p.r - 3))], ['Erwartet (' + pct(p.r) + ')', eur(V), true], ['Stärker (' + pct(p.r + 3) + ')', eur(sim2(p.r + 3))]]);
       $('p_tiles').innerHTML = tiles([['Eingezahlt', eur(C)], ['Erträge', eur(V - C), true], ['Nach Steuern', eur(net)]]);
       $('p_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Erträge', eur(V - C)], ['Steuern beim Verkauf', eur(tax)], ['Auszahlung nach Steuern', eur(net)], ['Kaufkraft in heutigem Geld', eur(real)]]);
       const step = p.J <= 10 ? 1 : 5, rows = series.filter(s => s.y > 0 && (s.y % step === 0 || s.y === p.J));
@@ -355,6 +357,8 @@
 
   if ($('ff')) initFruehstart();
   if ($('fi')) initInflation();
+  const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
+  document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
   if ($('fs')) initSondertilgung();
   if ($('fp')) initSparplan();
