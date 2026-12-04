@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fondskosten-Rechner: ETF vs. aktiver Fonds | Rechenlupe</title>
+<meta name="description" content="Kostenloser Rechner: Was kosten Ausgabeaufschlag, TER und Depotgebühren über die Jahre? ETF und aktiven Fonds direkt vergleichen.">
+<link rel="canonical" href="https://rechenlupe.de/fondskosten-rechner/">
+<meta property="og:title" content="Fondskosten-Rechner: ETF vs. aktiver Fonds | Rechenlupe">
+<meta property="og:description" content="Kostenloser Rechner: Was kosten Ausgabeaufschlag, TER und Depotgebühren über die Jahre? ETF und aktiven Fonds direkt vergleichen.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta name="theme-color" content="#00a86b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><circle cx='12.5' cy='12.5' r='9' fill='%23ffd6e0' stroke='%2304140d' stroke-width='3'/><rect x='8' y='13' width='2.6' height='4' rx='.6' fill='%2304140d'/><rect x='11.4' y='10' width='2.6' height='7' rx='.6' fill='%2304140d'/><rect x='14.8' y='7.5' width='2.6' height='9.5' rx='.6' fill='%2304140d'/><path d='M19.5 19.5l7 7' stroke='%2304140d' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="../assets/style.css">
+<!-- Platz für Werbung: Hier kommt später der AdSense-Code hin -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Was sind laufende Kosten (TER)?", "acceptedAnswer": {"@type": "Answer", "text": "Die laufenden Kosten, oft TER genannt, werden jedes Jahr direkt aus dem Fondsvermögen entnommen. Du siehst sie nicht auf einer Rechnung, sie schmälern aber die Rendite. ETFs auf große Indizes kosten oft 0,1 bis 0,3 % im Jahr, aktiv gemanagte Fonds häufig 1 bis 2 %."}}, {"@type": "Question", "name": "Was ist ein Ausgabeaufschlag?", "acceptedAnswer": {"@type": "Answer", "text": "Ein Ausgabeaufschlag ist eine einmalige Gebühr beim Kauf von Fondsanteilen, bei vielen aktiven Fonds bis zu 5 %. Bei einem Sparplan fällt er auf jede Rate an. ETFs haben über die Börse in der Regel keinen Ausgabeaufschlag."}}, {"@type": "Question", "name": "Sind teure Fonds immer schlechter?", "acceptedAnswer": {"@type": "Answer", "text": "Nicht automatisch. Ein aktiver Fonds kann seine Kosten durch bessere Wertentwicklung wieder hereinholen. Studien zeigen aber, dass das über lange Zeiträume nur wenigen Fonds gelingt. Der Rechner zeigt dir, wie viel Mehrrendite ein Fonds bringen müsste."}}, {"@type": "Question", "name": "Was kostet ein Unterschied von 1 % im Jahr?", "acceptedAnswer": {"@type": "Answer", "text": "Mehr als man denkt, weil die Kosten auch die Zinseszinsen mindern. Bei einem Sparplan über 30 Jahre kann 1 % mehr Kosten schnell ein Fünftel des Endvermögens ausmachen."}}]}</script>
+</head>
+<body class="calc">
+<header class="top"><div class="wrap">
+<a class="brand" href="../"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="12.5" cy="12.5" r="9" fill="#ffd6e0" stroke="#04140d" stroke-width="3"/><rect x="8" y="13" width="2.6" height="4" rx=".6" fill="#04140d"/><rect x="11.4" y="10" width="2.6" height="7" rx=".6" fill="#04140d"/><rect x="14.8" y="7.5" width="2.6" height="9.5" rx=".6" fill="#04140d"/><path d="M19.5 19.5l7 7" stroke="#04140d" stroke-width="4" stroke-linecap="round"/></svg>Rechenlupe</a>
+<nav aria-label="Rechner"><a href="../sondertilgung-oder-anlegen/">Sondertilgung</a><a href="../etf-sparplanrechner/">ETF-Sparplan</a><a href="../altersvorsorgedepot-rechner/">Altersvorsorgedepot</a><a href="../lebensversicherung-kuendigen-rechner/">Lebensversicherung</a><a href="../fondskosten-rechner/" aria-current="page">Fondskosten</a></nav>
+</div></header>
+<main>
+<section class="band"><div class="wrap">
+<div class="head"><h1>Fondskosten-Rechner</h1><p>Wie viel kosten dich Ausgabeaufschlag, laufende Kosten und Depotgebühren über die Jahre? Vergleiche zwei Varianten, zum Beispiel einen günstigen ETF und einen aktiv gemanagten Fonds.</p></div>
+<div class="grid">
+<form class="form" id="fk" novalidate>
+<p class="sample">Beispielwerte, trag deine eigenen Zahlen ein.</p>
+<div class="two"><div class="f"><label for="k_start">Einmalanlage</label><div class="in"><input id="k_start" inputmode="decimal" autocomplete="off" value="5000"><span>€</span></div></div><div class="f"><label for="k_rate">Monatliche Sparrate</label><div class="in"><input id="k_rate" inputmode="decimal" autocomplete="off" value="200"><span>€</span></div></div><div class="f"><label for="k_jahre">Laufzeit</label><div class="in"><input id="k_jahre" inputmode="decimal" autocomplete="off" value="30"><span>Jahre</span></div></div><div class="f"><label for="k_rend">Rendite vor Kosten</label><div class="in"><input id="k_rend" inputmode="decimal" autocomplete="off" value="6"><span>% p.a.</span></div></div></div>
+<div class="f"><span class="lbl">Variante A, zum Beispiel ETF</span></div>
+<div class="two"><div class="f"><label for="k_aa1">Ausgabeaufschlag</label><div class="in"><input id="k_aa1" inputmode="decimal" autocomplete="off" value="0"><span>%</span></div></div><div class="f"><label for="k_ter1">Laufende Kosten (TER)</label><div class="in"><input id="k_ter1" inputmode="decimal" autocomplete="off" value="0,2"><span>% p.a.</span></div></div><div class="f"><label for="k_dep1">Depot- und Sparplankosten</label><div class="in"><input id="k_dep1" inputmode="decimal" autocomplete="off" value="0"><span>€ p.a.</span></div></div></div>
+<div class="f"><span class="lbl">Variante B, zum Beispiel aktiver Fonds</span></div>
+<div class="two"><div class="f"><label for="k_aa2">Ausgabeaufschlag</label><div class="in"><input id="k_aa2" inputmode="decimal" autocomplete="off" value="5"><span>%</span></div></div><div class="f"><label for="k_ter2">Laufende Kosten (TER)</label><div class="in"><input id="k_ter2" inputmode="decimal" autocomplete="off" value="1,6"><span>% p.a.</span></div></div><div class="f"><label for="k_dep2">Depot- und Sparplankosten</label><div class="in"><input id="k_dep2" inputmode="decimal" autocomplete="off" value="0"><span>€ p.a.</span></div></div></div>
+</form>
+<div class="res" aria-live="polite">
+<div><div class="verdict" id="k_verdict"></div><div class="big num" id="k_big"></div><p class="sub" id="k_sub"></p></div>
+<div class="bars" id="k_bars"></div>
+<dl class="kv" id="k_kv"></dl>
+</div>
+</div>
+<div class="ad-slot" id="ad-1"></div>
+</div></section>
+<section class="info band"><div class="wrap">
+<div class="cols"><div><h2>So rechnet der Rechner</h2><p>Der Ausgabeaufschlag wird von jeder Einzahlung abgezogen, die laufenden Kosten mindern jedes Jahr die Rendite, Depotkosten werden einmal im Jahr abgebucht. Zum Vergleich zeigen wir, was ohne jegliche Kosten herauskäme.</p></div><div><h2>Wo du die Kosten findest</h2><p>Ausgabeaufschlag und laufende Kosten stehen im Basisinformationsblatt des Fonds. Depot- und Sparplangebühren findest du im Preisverzeichnis deiner Bank oder deines Brokers.</p></div><div><h2>Was der Rechner nicht weiß</h2><p>Ob ein Fonds seine höheren Kosten durch bessere Wertentwicklung wieder hereinholt, kann niemand vorher sagen. Der Rechner nimmt für beide Varianten dieselbe Rendite vor Kosten an. Steuern sind nicht berücksichtigt.</p></div></div>
+<div class="faq"><h2>Häufige Fragen</h2><details><summary>Was sind laufende Kosten (TER)?</summary><p>Die laufenden Kosten, oft TER genannt, werden jedes Jahr direkt aus dem Fondsvermögen entnommen. Du siehst sie nicht auf einer Rechnung, sie schmälern aber die Rendite. ETFs auf große Indizes kosten oft 0,1 bis 0,3 % im Jahr, aktiv gemanagte Fonds häufig 1 bis 2 %.</p></details><details><summary>Was ist ein Ausgabeaufschlag?</summary><p>Ein Ausgabeaufschlag ist eine einmalige Gebühr beim Kauf von Fondsanteilen, bei vielen aktiven Fonds bis zu 5 %. Bei einem Sparplan fällt er auf jede Rate an. ETFs haben über die Börse in der Regel keinen Ausgabeaufschlag.</p></details><details><summary>Sind teure Fonds immer schlechter?</summary><p>Nicht automatisch. Ein aktiver Fonds kann seine Kosten durch bessere Wertentwicklung wieder hereinholen. Studien zeigen aber, dass das über lange Zeiträume nur wenigen Fonds gelingt. Der Rechner zeigt dir, wie viel Mehrrendite ein Fonds bringen müsste.</p></details><details><summary>Was kostet ein Unterschied von 1 % im Jahr?</summary><p>Mehr als man denkt, weil die Kosten auch die Zinseszinsen mindern. Bei einem Sparplan über 30 Jahre kann 1 % mehr Kosten schnell ein Fünftel des Endvermögens ausmachen.</p></details></div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap"><span>Rechenlupe · Modellrechnungen, keine Anlage- oder Steuerberatung.</span><span><a href="../impressum/">Impressum</a> · <a href="../datenschutz/">Datenschutz</a></span></div></footer>
+<div class="mbar" aria-hidden="true"><span id="mb_l"></span><b class="num" id="mb_v"></b></div>
+<script src="../assets/app.js"></script>
+</body>
+</html>

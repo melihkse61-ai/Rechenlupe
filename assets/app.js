@@ -247,6 +247,48 @@
     calc();
   }
 
+  /* ---------- Fondskosten: Variante A gegen Variante B ---------- */
+  function costSim(p, aa, ter, depot) {
+    const g = Math.pow(1 + p.r / 100, 1 / 12) * Math.pow(1 - ter / 100, 1 / 12) - 1;
+    let V = p.start * (1 - aa / 100), C = p.start;
+    const s = [V];
+    for (let y = 1; y <= p.J; y++) {
+      for (let m = 0; m < 12; m++) { V += p.rate * (1 - aa / 100); C += p.rate; V *= 1 + g; }
+      V = Math.max(0, V - depot); s.push(V);
+    }
+    return { V, C, s };
+  }
+  function initKosten() {
+    const ids = ['k_start', 'k_rate', 'k_jahre', 'k_rend', 'k_aa1', 'k_ter1', 'k_dep1', 'k_aa2', 'k_ter2', 'k_dep2'];
+    const save = remember('rechenlupe-kosten', ids, null);
+    function calc() {
+      const p = { start: num('k_start'), rate: num('k_rate'), J: Math.max(1, Math.min(60, Math.round(num('k_jahre')))), r: num('k_rend') };
+      const A = costSim(p, num('k_aa1'), num('k_ter1'), num('k_dep1'));
+      const B = costSim(p, num('k_aa2'), num('k_ter2'), num('k_dep2'));
+      const Z = costSim(p, 0, 0, 0);
+      const diff = A.V - B.V, cheap = diff >= 0 ? 'A' : 'B';
+      $('k_verdict').textContent = 'Kostenunterschied nach ' + p.J + ' Jahren';
+      $('k_big').textContent = eur(Math.abs(diff));
+      $('k_sub').textContent = 'So viel mehr Vermögen hast du am Ende mit Variante ' + cheap + '. Eingezahlt hast du in beiden Fällen ' + eur(A.C) + '.';
+      const mx = Math.max(1, Z.V);
+      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
+      $('k_bars').innerHTML = '<div><h3>Depotwert am Ende</h3>' + row('Variante A', A.V, cheap === 'A' ? 'asset' : 'debt') + row('Variante B', B.V, cheap === 'B' ? 'asset' : 'debt') + row('Ohne Kosten', Z.V, 'debt') + '</div>';
+      const gain = Math.max(1, Z.V - Z.C);
+      $('k_kv').innerHTML = kv([
+        ['Kosten insgesamt Variante A', eur(Z.V - A.V)],
+        ['Kosten insgesamt Variante B', eur(Z.V - B.V)],
+        ['Anteil des Ertrags, den die Kosten bei A fressen', pct((Z.V - A.V) / gain * 100)],
+        ['Anteil des Ertrags, den die Kosten bei B fressen', pct((Z.V - B.V) / gain * 100)]
+      ]);
+      bar('Unterschied nach ' + p.J + ' J.', eur(Math.abs(diff)));
+      save();
+    }
+    $('fk').addEventListener('input', calc);
+    $('fk').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  if ($('fk')) initKosten();
   if ($('fs')) initSondertilgung();
   if ($('fp')) initSparplan();
   if ($('fl')) initLv();
