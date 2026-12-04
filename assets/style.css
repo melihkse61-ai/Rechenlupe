@@ -128,3 +128,11 @@ footer a{color:#cfe8da}
 
 .cmp{border-top:1px solid #e5e7eb;padding-top:16px;margin-top:4px}
 .cmp .verdict{margin-bottom:4px}
+.crumb{margin:0 0 6px;font-size:14px}.crumb a{color:var(--mut)}
+.lead{font-size:18px;color:var(--mut)}
+.meta{font-size:13px;color:var(--mut)}
+.text ul{padding-left:20px}.text li{margin:6px 0}
+.cta{display:inline-block;margin-top:22px;background:#00a86b;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;text-decoration:none}
+.text .tbl{margin-top:12px;font-size:14px;table-layout:fixed}
+.text .tbl th,.text .tbl td{text-align:left;padding:9px 6px;vertical-align:top}
+.text .tbl td:first-child{font-weight:600;width:28%}
