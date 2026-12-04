@@ -149,3 +149,8 @@ footer a{color:#cfe8da}
 .list a b{font-size:17px}.list a span{color:var(--mut);font-size:15px}
 .list a:hover{background:var(--soft)}
 .cat+.cat{margin-top:28px}
+
+.share{display:flex;align-items:center;gap:12px;margin-top:6px}
+.share-btn{font:inherit;font-weight:800;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 16px;cursor:pointer}
+.share-btn:hover{background:var(--soft)}
+.share-msg{color:var(--emd);font-weight:700;font-size:14px}

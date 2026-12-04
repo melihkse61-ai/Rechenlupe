@@ -16,11 +16,20 @@
   function bar(label, value) { $('mb_l').textContent = label; $('mb_v').textContent = value; }
 
   /* Eingaben im Browser merken */
+  const SHARE = { ids: [], seg: null };
   function remember(key, ids, seg) {
+    SHARE.ids = ids; SHARE.seg = seg;
     try {
       const o = JSON.parse(localStorage.getItem(key) || 'null');
       if (o) { ids.forEach(i => { if (typeof o[i] === 'string') $(i).value = o[i]; }); if (seg && o.seg) Object.assign(seg, o.seg); }
     } catch (e) { /* Speicher nicht verfügbar */ }
+    if (window.__rl) {
+      try {
+        const q = new URLSearchParams(window.__rl);
+        ids.forEach(i => { if (q.has(i)) $(i).value = q.get(i); });
+        if (seg) Object.keys(seg).forEach(k => { if (q.has('s_' + k)) seg[k] = q.get('s_' + k); });
+      } catch (e) { /* ungültiger Link */ }
+    }
     return () => { try { const o = { seg }; ids.forEach(i => o[i] = $(i).value); localStorage.setItem(key, JSON.stringify(o)); } catch (e) { /* egal */ } };
   }
   function bindSeg(seg, onChange) {
@@ -400,6 +409,34 @@
     calc();
   }
 
+
+  /* ---------- Ergebnis teilen ---------- */
+  function initShare() {
+    const res = document.querySelector('.res');
+    if (!res || !SHARE.ids.length) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'share';
+    wrap.innerHTML = '<button type="button" class="share-btn">Ergebnis teilen</button><span class="share-msg" aria-live="polite"></span>';
+    res.appendChild(wrap);
+    const msg = wrap.querySelector('.share-msg');
+    wrap.querySelector('button').addEventListener('click', async () => {
+      const q = new URLSearchParams();
+      SHARE.ids.forEach(i => { const el = $(i); if (el && el.value.trim() !== '') q.set(i, el.value.trim()); });
+      if (SHARE.seg) Object.keys(SHARE.seg).forEach(k => q.set('s_' + k, SHARE.seg[k]));
+      const url = location.origin + location.pathname + '#r=' + q.toString();
+      const title = document.querySelector('h1') ? document.querySelector('h1').textContent : 'Rechenlupe';
+      try {
+        if (navigator.share) { await navigator.share({ title: title + ' | Rechenlupe', url }); return; }
+        await navigator.clipboard.writeText(url);
+        msg.textContent = 'Link kopiert';
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        window.prompt('Link zum Kopieren:', url);
+      }
+      setTimeout(() => { msg.textContent = ''; }, 3000);
+    });
+  }
+
   if ($('ff')) initFruehstart();
   if ($('fi')) initInflation();
   if ($('fh')) initHaushalt();
@@ -410,4 +447,5 @@
   if ($('fp')) initSparplan();
   if ($('fl')) initLv();
   if ($('fa')) initAvd();
+  initShare();
 })();
