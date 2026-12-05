@@ -189,3 +189,11 @@ footer a{color:#cfe8da}
 .mini p{margin:0}.mini .mini-n{margin:0 0 12px}
 .mini-k{font-size:12px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--emd)!important;margin-bottom:6px!important}
 @media(max-width:520px){.hero{padding-top:22px;padding-bottom:22px}.hero h1{margin-bottom:8px}}
+.home-side{margin-top:34px}
+.home-side .mini{max-width:none}
+@media(min-width:980px){
+ .home-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+ .home-side{margin-top:0;position:sticky;top:20px}
+ .home-grid .chips{grid-template-columns:repeat(4,1fr)}
+}
+.home-side .mini{margin-top:0}
