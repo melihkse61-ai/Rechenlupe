@@ -336,6 +336,51 @@
   }
 
 
+
+  /* ---------- Baufinanzierung ---------- */
+  function initBau() {
+    const ids = ['b_preis', 'b_ek', 'b_zins', 'b_tilg', 'b_nk', 'b_bind'];
+    const save = remember('rechenlupe-bau', ids, null);
+    function calc() {
+      const v = id => Math.max(0, num(id));
+      const preis = v('b_preis'), ek = v('b_ek'), z = v('b_zins') / 100, t = v('b_tilg') / 100;
+      const nkP = v('b_nk') / 100, bind = Math.min(40, Math.max(1, Math.round(v('b_bind')) || 10));
+      const nk = preis * nkP, D = Math.max(0, preis + nk - ek);
+      const rate = D * (z + t) / 12;
+      let R = D, zinsB = 0, n = 0, zinsGes = 0;
+      const zm = z / 12;
+      while (R > 0.005 && n < 1200) {
+        const zi = R * zm; R = R + zi - rate; n++; zinsGes += zi;
+        if (n <= bind * 12) zinsB += zi;
+        if (n === bind * 12) var restB = Math.max(0, R);
+        if (rate <= zi) { n = 1200; break; }
+      }
+      if (restB === undefined) restB = 0;
+      const jahre = n >= 1200 ? null : n / 12;
+      $('b_big').textContent = D > 0 ? eur(rate) : '0 €';
+      const ekq = preis > 0 ? ek / preis * 100 : 0;
+      $('b_sub').textContent = D <= 0 ? 'Dein Eigenkapital deckt Kaufpreis und Nebenkosten komplett.'
+        : t <= 0 ? 'Ohne Tilgung zahlst du nur Zinsen und wirst nie schuldenfrei.'
+        : ek < nk ? 'Achtung: Dein Eigenkapital deckt nicht einmal die Kaufnebenkosten. Viele Banken finanzieren das nur zu höheren Zinsen.'
+        : 'Bei ' + eur(D) + ' Kredit. Schuldenfrei nach etwa ' + (jahre ? Math.ceil(jahre) : 'über 100') + ' Jahren, wenn der Zins gleich bleibt.';
+      $('b_tiles').innerHTML = tiles([['Kreditbetrag', eur(D)], ['Restschuld nach ' + bind + ' Jahren', eur(restB)], ['Schuldenfrei nach', jahre ? Math.ceil(jahre) + ' Jahren' : 'nie', true]]);
+      $('b_kv').innerHTML = kv([
+        ['Kaufnebenkosten', eur(nk)],
+        ['Gesamtkosten Kauf', eur(preis + nk)],
+        ['Eigenkapitalquote (vom Kaufpreis)', pct(Math.round(ekq * 10) / 10)],
+        ['Zinsen in der Zinsbindung', eur(zinsB)],
+        ['Getilgt in der Zinsbindung', eur(D - restB)],
+        ['Zinsen bis schuldenfrei (gleicher Zins)', jahre ? eur(zinsGes) : 'nicht berechenbar'],
+        ['Jahresrate', eur(rate * 12)]
+      ]);
+      bar('Monatsrate', eur(rate));
+      save();
+    }
+    $('fb').addEventListener('input', calc);
+    $('fb').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   /* ---------- Haushaltsrechner ---------- */
   function initHaushalt() {
     const ids = ['h_ein', 'h_miete', 'h_vertr', 'h_vers', 'h_mob', 'h_leb', 'h_frei', 'h_ein2', 'h_kredit', 'h_sonst'];
@@ -440,6 +485,7 @@
   if ($('ff')) initFruehstart();
   if ($('fi')) initInflation();
   if ($('fh')) initHaushalt();
+  if ($('fb')) initBau();
   const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
