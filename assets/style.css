@@ -159,3 +159,4 @@ footer a{color:#cfe8da}
 .head h1{hyphens:manual}
 @media(max-width:420px){.head h1{font-size:28px}}
 @media(max-width:520px){nav{gap:6px}nav a{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:14px}}
+.hero h1{max-width:none;overflow-wrap:normal;word-break:normal;hyphens:auto;font-size:clamp(26px,8vw,58px)}
