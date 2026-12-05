@@ -184,3 +184,8 @@ footer a{color:#cfe8da}
 .mini-l{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-top:6px}
 .mini .cta{margin-top:14px}
 .hero .mini p{margin:0}.hero .mini .mini-n{margin:0 0 12px}
+.mini-band{padding-top:6px}
+.mini-band .mini{margin:0 auto 0 0}
+.mini p{margin:0}.mini .mini-n{margin:0 0 12px}
+.mini-k{font-size:12px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--emd)!important;margin-bottom:6px!important}
+@media(max-width:520px){.hero{padding-top:22px;padding-bottom:22px}.hero h1{margin-bottom:8px}}
