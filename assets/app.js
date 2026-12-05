@@ -660,7 +660,8 @@
   if ($('fb')) initBau();
   if ($('fz')) initZins();
   if ($('fr')) initRente();
-  const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
+  const NOFMT = ['f_jahr'];
+  const fmt = inp => { if (NOFMT.indexOf(inp.id) > -1) { inp.value = String(Math.round(num(inp.id)) || ''); return; } const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
   if ($('fs')) initSondertilgung();
