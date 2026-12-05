@@ -455,6 +455,43 @@
     calc();
   }
 
+
+  /* ---------- Rentenlücke ---------- */
+  function initRente() {
+    const ids = ['r_netto', 'r_rente', 'r_quote', 'r_alter', 'r_start', 'r_dauer', 'r_rend', 'r_rend2', 'r_inf'];
+    const save = remember('rechenlupe-rente', ids, null);
+    function calc() {
+      const v = id => Math.max(0, num(id));
+      const netto = v('r_netto'), rente = v('r_rente'), quote = v('r_quote') / 100;
+      const alter = Math.round(v('r_alter')), start = Math.round(v('r_start')) || 67, ende = Math.round(v('r_dauer')) || 90;
+      const r = v('r_rend') / 100, r2 = v('r_rend2') / 100, inf = v('r_inf') / 100;
+      const n = Math.max(0, start - alter), D = Math.max(1, ende - start);
+      const bedarf = netto * quote, L = Math.max(0, bedarf - rente);
+      const Ln = L * Math.pow(1 + inf, n);
+      const rr = (1 + r2) / (1 + inf) - 1;
+      const K = rr === 0 ? Ln * 12 * D : Ln * 12 * (1 - Math.pow(1 + rr, -D)) / rr * (1 + rr);
+      const g = Math.pow(1 + r, 1 / 12) - 1, m = n * 12;
+      const S = m <= 0 ? null : (g === 0 ? K / m : K / ((Math.pow(1 + g, m) - 1) / g * (1 + g)));
+      $('r_big').textContent = eur(L) + (L > 0 ? ' im Monat' : '');
+      $('r_sub').textContent = L <= 0 ? 'Deine voraussichtliche Rente deckt deinen Bedarf. Es entsteht keine Lücke.'
+        : n <= 0 ? 'Du bist schon im Rentenalter oder darüber. Für eine Sparrate ist keine Zeit mehr, das nötige Kapital siehst du unten.'
+        : 'In heutigem Geld. Um sie zu schließen, solltest du ab jetzt etwa ' + eur(S) + ' im Monat sparen.';
+      $('r_tiles').innerHTML = tiles([['Bedarf im Alter', eur(bedarf)], ['Benötigtes Kapital', eur(K)], ['Sparrate pro Monat', S === null ? 'zu spät' : eur(S), true]]);
+      $('r_kv').innerHTML = kv([
+        ['Lücke bei Rentenbeginn (in künftigem Geld)', eur(Ln) + ' / Monat'],
+        ['Jahre bis zur Rente', n + ' Jahre'],
+        ['Rentenbezug', D + ' Jahre'],
+        ['Benötigtes Kapital zum Rentenbeginn', eur(K)],
+        ['Selbst eingezahlt bei dieser Sparrate', S === null ? 'nicht berechenbar' : eur(S * m)]
+      ]);
+      bar(L > 0 ? 'Rentenlücke' : 'Keine Lücke', L > 0 ? eur(L) : '0 €');
+      save();
+    }
+    $('fr').addEventListener('input', calc);
+    $('fr').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   /* ---------- Haushaltsrechner ---------- */
   function initHaushalt() {
     const ids = ['h_ein', 'h_miete', 'h_vertr', 'h_vers', 'h_mob', 'h_leb', 'h_frei', 'h_ein2', 'h_kredit', 'h_sonst'];
@@ -539,7 +576,8 @@
     i_jahre: [1, 50, 1], i_inf: [0, 10, 0.1],
     k_jahre: [1, 50, 1], k_rend: [0, 12, 0.5],
     f_rend: [0, 12, 0.5],
-    z_zins: [0, 12, 0.25], z_jahre: [1, 60, 1]
+    z_zins: [0, 12, 0.25], z_jahre: [1, 60, 1],
+    r_quote: [50, 100, 5], r_rend: [0, 10, 0.5]
   };
   function initSliders() {
     Object.keys(SLIDERS).forEach(id => {
@@ -621,6 +659,7 @@
   if ($('fh')) initHaushalt();
   if ($('fb')) initBau();
   if ($('fz')) initZins();
+  if ($('fr')) initRente();
   const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
