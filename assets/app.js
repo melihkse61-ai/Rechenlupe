@@ -115,21 +115,53 @@
     const save = remember('rechenlupe-sparplan', ids, null);
     const svg = $('p_svg');
     let series = [];
+    let hover = null;
     function draw() {
       const W = svg.clientWidth, H = svg.clientHeight;
       if (!W || !H || series.length < 2) return;
-      const L = W < 520 ? 8 : 58, R = 10, T = 10, Bm = 26, n = series.length - 1, mx = Math.max(1, ...series.map(s => s.V));
+      const L = 58, R = 12, T = 14, Bm = 26, n = series.length - 1;
+      const raw = Math.max(1, ...series.map(s => s.V));
+      const pow = Math.pow(10, Math.floor(Math.log10(raw))), stepV = [1, 2, 2.5, 5, 10].map(k => k * pow / 4).find(sv => raw / sv <= 4.5) || pow;
+      const mx = Math.ceil(raw / stepV) * stepV;
       const x = i => L + (W - L - R) * i / n, y = v => T + (H - T - Bm) * (1 - v / mx);
-      const area = k => 'M' + x(0) + ',' + y(0) + series.map((s, i) => 'L' + x(i).toFixed(1) + ',' + y(s[k]).toFixed(1)).join('') + 'L' + x(n) + ',' + y(0) + 'Z';
-      let ticks = '';
-      if (W >= 520) for (let k = 1; k <= 4; k++) {
-        const v = mx * k / 4;
-        ticks += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".15"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="12" fill="currentColor">' + Math.round(v / 1000) + ' Tsd.</text>';
+      const short = v => v >= 1e6 ? (v / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Mio.' : Math.round(v / 1000).toLocaleString('de-DE') + ' Tsd.';
+      let g = '';
+      for (let v = 0; v <= mx + 1; v += stepV) {
+        g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity="' + (v ? .1 : .25) + '"/>';
+        if (v) g += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">' + short(v) + '</text>';
       }
-      const xl = [0, Math.round(n / 2), n].map(i => '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n ? 'end' : 'middle') + '" font-size="12" fill="currentColor">' + (i === 0 ? 'Start' : 'Jahr ' + i) + '</text>').join('');
-      const line = k => 'M' + series.map((q, i) => x(i).toFixed(1) + ',' + y(q[k]).toFixed(1)).join('L');
-      svg.innerHTML = ticks + '<path d="' + area('V') + '" fill="#00a86b" fill-opacity=".14"/><path d="' + area('C') + '" fill="currentColor" fill-opacity=".10"/><path d="' + line('C') + '" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 4"/><path d="' + line('V') + '" fill="none" stroke="#00a86b" stroke-width="3"/>' + xl;
+      const st = n <= 10 ? (n <= 5 ? 1 : 2) : n <= 25 ? 5 : 10;
+      for (let i = 0; i <= n; i += st) g += '<text x="' + x(i) + '" y="' + (H - 7) + '" text-anchor="' + (i === 0 ? 'start' : 'middle') + '" font-size="11" fill="currentColor" fill-opacity=".6">' + (i === 0 ? 'Start' : i) + '</text>';
+      if (n % st) g += '<text x="' + x(n) + '" y="' + (H - 7) + '" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">' + n + '</text>';
+      const pts = k => series.map((q, i) => x(i).toFixed(1) + ',' + y(q[k]).toFixed(1));
+      const pV = pts('V'), pC = pts('C');
+      const areaC = 'M' + x(0) + ',' + y(0) + 'L' + pC.join('L') + 'L' + x(n) + ',' + y(0) + 'Z';
+      const areaE = 'M' + pC[0] + 'L' + pV.join('L') + 'L' + pC.slice().reverse().join('L') + 'Z';
+      g += '<path d="' + areaC + '" class="c-ein"/><path d="' + areaE + '" class="c-er"/>';
+      g += '<path d="M' + pV.join('L') + '" fill="none" class="c-line" stroke-width="2.5" stroke-linejoin="round"/>';
+      const last = series[n];
+      g += '<circle cx="' + x(n) + '" cy="' + y(last.V) + '" r="4.5" class="c-dot"/>';
+      if (hover !== null && series[hover]) {
+        const q = series[hover], hx = x(hover);
+        const t1 = (hover === 0 ? 'Start' : 'Jahr ' + hover), t2 = eur(q.V), t3 = 'eingezahlt ' + eur(q.C);
+        const bw = 150, bx = Math.min(Math.max(hx - bw / 2, L), W - R - bw), by = T;
+        g += '<line x1="' + hx + '" x2="' + hx + '" y1="' + T + '" y2="' + y(0) + '" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="3 3"/>'
+          + '<circle cx="' + hx + '" cy="' + y(q.V) + '" r="5" class="c-dot"/>'
+          + '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="58" rx="8" class="c-tip"/>'
+          + '<text x="' + (bx + 10) + '" y="' + (by + 18) + '" font-size="11" class="c-tipt" fill-opacity=".7">' + t1 + '</text>'
+          + '<text x="' + (bx + 10) + '" y="' + (by + 36) + '" font-size="15" font-weight="800" class="c-tipt">' + t2 + '</text>'
+          + '<text x="' + (bx + 10) + '" y="' + (by + 51) + '" font-size="11" class="c-tipt" fill-opacity=".7">' + t3 + '</text>';
+      }
+      svg.innerHTML = g;
     }
+    const pick = ev => {
+      const rc = svg.getBoundingClientRect(), n = series.length - 1, L = 58, R = 12;
+      const i = Math.round((ev.clientX - rc.left - L) / (rc.width - L - R) * n);
+      hover = Math.max(0, Math.min(n, i)); draw();
+    };
+    svg.addEventListener('pointermove', pick);
+    svg.addEventListener('pointerdown', pick);
+    svg.addEventListener('pointerleave', () => { hover = null; draw(); });
     const ro = new ResizeObserver(draw); ro.observe(svg);
     function calc() {
       const p = { start: num('p_start'), rate: num('p_rate'), J: Math.max(1, Math.min(60, Math.round(num('p_jahre')))), r: num('p_rend'), dyn: num('p_dyn'), inf: num('p_inf'), fb: num('p_fb'), st: num('p_st') };
@@ -149,7 +181,7 @@
       const at = yrs => { let v = p.start, c = p.start, q = p.rate; for (let y = 1; y <= yrs; y++) { for (let m = 0; m < 12; m++) { v += q; c += q; v *= 1 + g; } q *= 1 + p.dyn / 100; } return { v, c }; };
       $('p_ms').innerHTML = '<thead><tr><th>Nach</th><th>Eingezahlt</th><th>Depotwert</th></tr></thead><tbody>'
         + MS.map(y => { const r = at(y); return '<tr' + (y === p.J ? ' class="on"' : '') + '><td>' + y + ' Jahren</td><td class="num">' + eur(r.c) + '</td><td class="num"><b>' + eur(r.v) + '</b></td></tr>'; }).join('') + '</tbody>';
-      draw();
+      hover = null; draw();
       bar('Depotwert nach ' + p.J + ' J.', eur(V));
       save();
     }
