@@ -177,3 +177,10 @@ footer a{color:#cfe8da}
 .leg-tip{color:var(--mut);font-size:13px;margin-left:auto}
 #p_svg{touch-action:pan-y;cursor:crosshair}
 @media(prefers-color-scheme:dark){.c-ein{fill:#11583f}.c-er{fill:#3fd69a;fill-opacity:.6}.c-line{stroke:#3fd69a}.leg b.c-ein{background:#11583f}.leg b.c-er{background:#3fd69a}}
+.mini{margin-top:22px;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:18px;padding:18px 18px 20px;max-width:560px}
+.mini-s{margin:0;font-size:17px;color:var(--ink)}
+.mini-big{font-size:clamp(40px,11vw,58px);font-weight:900;color:var(--emd);line-height:1.05;margin:6px 0 4px;letter-spacing:-.02em}
+.mini-n{margin:0 0 12px;font-size:13px;color:var(--mut)}
+.mini-l{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-top:6px}
+.mini .cta{margin-top:14px}
+.hero .mini p{margin:0}.hero .mini .mini-n{margin:0 0 12px}

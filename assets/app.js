@@ -522,6 +522,32 @@
     });
   }
 
+
+  /* ---------- Große Ergebniszahlen zählen kurz hoch ---------- */
+  function initCount() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const parse = t => { const m = String(t).match(/^(-?)([\d.]+)(,\d+)?\s*(€|%|Jahre|Jahren)?$/); if (!m) return null; return { v: parseFloat((m[1] + m[2].replace(/\./g, '') + (m[3] || '').replace(',', '.'))), dec: m[3] ? m[3].length - 1 : 0, suf: m[4] || '' }; };
+    document.querySelectorAll('.big.num, #mb_v').forEach(el => {
+      let last = parse(el.textContent), busy = false, raf = 0;
+      const mo = new MutationObserver(() => {
+        if (busy) return;
+        const to = parse(el.textContent);
+        if (!to || !last || to.suf !== last.suf || Math.abs(to.v - last.v) < 1e-9) { last = to; return; }
+        const from = last.v, t0 = performance.now(), D = 450, fin = el.textContent;
+        last = to; cancelAnimationFrame(raf);
+        const step = now => {
+          const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), v = from + (to.v - from) * e;
+          busy = true;
+          el.textContent = k < 1 ? v.toLocaleString('de-DE', { minimumFractionDigits: to.dec, maximumFractionDigits: to.dec }) + (to.suf ? ' ' + to.suf : '') : fin;
+          busy = false;
+          if (k < 1) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      });
+      mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+
   /* ---------- Ergebnis teilen ---------- */
   function initShare() {
     const res = document.querySelector('.res');
@@ -562,4 +588,5 @@
   if ($('fa')) initAvd();
   initSliders();
   initShare();
+  initCount();
 })();
