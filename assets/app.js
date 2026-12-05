@@ -415,6 +415,46 @@
     calc();
   }
 
+
+  /* ---------- Zinseszins ---------- */
+  function initZins() {
+    const ids = ['z_start', 'z_zins', 'z_jahre', 'z_rate'];
+    const save = remember('rechenlupe-zins', ids, null);
+    function sim(K, r, n, rate) {
+      let V = K, C = K, simple = K;
+      const gm = Math.pow(1 + r, 1 / 12) - 1;
+      for (let y = 1; y <= n; y++) {
+        for (let m = 0; m < 12; m++) { V += rate; C += rate; V *= 1 + gm; }
+      }
+      return { V, C };
+    }
+    function calc() {
+      const K = Math.max(0, num('z_start')), r = Math.max(0, num('z_zins')) / 100, n = Math.max(1, Math.min(80, Math.round(num('z_jahre')))), rate = Math.max(0, num('z_rate'));
+      const { V, C } = sim(K, r, n, rate);
+      const zinsen = V - C;
+      // einfache Verzinsung ohne Wiederanlage
+      let einfach = K * r * n;
+      for (let mth = 0; mth < n * 12; mth++) einfach += rate * r * (n * 12 - mth) / 12;
+      const zz = Math.max(0, zinsen - einfach);
+      const dbl = r > 0 ? Math.log(2) / Math.log(1 + r) : null;
+      $('z_j').textContent = n;
+      $('z_big').textContent = eur(V);
+      $('z_sub').textContent = C > 0 ? 'Davon ' + eur(zinsen) + ' Zinsen, ' + eur(zz) + ' davon allein durch den Zinseszins.' : 'Trag ein Startkapital oder eine Sparrate ein.';
+      $('z_tiles').innerHTML = tiles([['Eingezahlt', eur(C)], ['Zinsen gesamt', eur(zinsen), true], ['Verdopplung nach', dbl ? (Math.round(dbl * 10) / 10).toLocaleString('de-DE') + ' Jahren' : 'nie']]);
+      const MS = [5, 10, 15, 20, 25, 30].filter(y => y <= Math.max(n, 30));
+      if (MS.indexOf(n) < 0) MS.push(n);
+      MS.sort((a, b) => a - b);
+      $('z_ms').innerHTML = '<thead><tr><th>Nach</th><th>Eingezahlt</th><th>Kapital</th></tr></thead><tbody>'
+        + MS.map(y => { const q = sim(K, r, y, rate); return '<tr' + (y === n ? ' class="on"' : '') + '><td>' + y + ' Jahren</td><td class="num">' + eur(q.C) + '</td><td class="num"><b>' + eur(q.V) + '</b></td></tr>'; }).join('') + '</tbody>';
+      $('z_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Zinsen bei einfacher Verzinsung', eur(einfach)], ['Zinsen auf Zinsen', eur(zz)], ['Zinsen gesamt', eur(zinsen)], ['Endkapital', eur(V)]]);
+      bar('Endkapital', eur(V));
+      save();
+    }
+    $('fz').addEventListener('input', calc);
+    $('fz').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   /* ---------- Haushaltsrechner ---------- */
   function initHaushalt() {
     const ids = ['h_ein', 'h_miete', 'h_vertr', 'h_vers', 'h_mob', 'h_leb', 'h_frei', 'h_ein2', 'h_kredit', 'h_sonst'];
@@ -498,7 +538,8 @@
     s_zins: [0.5, 8, 0.1], s_rend: [0, 12, 0.5], s_jahre: [1, 30, 1],
     i_jahre: [1, 50, 1], i_inf: [0, 10, 0.1],
     k_jahre: [1, 50, 1], k_rend: [0, 12, 0.5],
-    f_rend: [0, 12, 0.5]
+    f_rend: [0, 12, 0.5],
+    z_zins: [0, 12, 0.25], z_jahre: [1, 60, 1]
   };
   function initSliders() {
     Object.keys(SLIDERS).forEach(id => {
@@ -579,6 +620,7 @@
   if ($('fi')) initInflation();
   if ($('fh')) initHaushalt();
   if ($('fb')) initBau();
+  if ($('fz')) initZins();
   const fmt = inp => { const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();

@@ -197,3 +197,12 @@ footer a{color:#cfe8da}
  .home-grid .chips{grid-template-columns:repeat(4,1fr)}
 }
 .home-side .mini{margin-top:0}
+.text .tbl td{overflow-wrap:break-word}
+.t27 th:nth-child(1),.t27 td:nth-child(1){width:34%}
+.t27 th:nth-child(3),.t27 td:nth-child(3){width:26%}
+.st{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.st-ok{background:#d7f5e7;color:#0b6b4a}.st-plan{background:#ffe8c7;color:#8a4b00}
+@media(prefers-color-scheme:dark){.st-ok{background:#11583f;color:#d7f5e7}.st-plan{background:#5a3a10;color:#ffe2b8}}
+.t27 th:nth-child(1),.t27 td:nth-child(1){width:42%}
+.t27 th:nth-child(2),.t27 td:nth-child(2){width:auto}
+.t27 .st{margin-top:6px}
