@@ -142,11 +142,13 @@
       $('p_sub').textContent = 'Nach Steuern bleiben ' + eur(net) + '. Das entspricht heute einer Kaufkraft von ' + eur(real) + '.';
       const sim2 = rr => { const gg = Math.pow(1 + Math.max(0, rr) / 100, 1 / 12) - 1; let v = p.start, q = p.rate; for (let y = 1; y <= p.J; y++) { for (let m = 0; m < 12; m++) { v += q; v *= 1 + gg; } q *= 1 + p.dyn / 100; } return v; };
       $('p_scen').innerHTML = '<h3>Drei Szenarien, vor Steuern</h3>' + tiles([['Schwächer (' + pct(Math.max(0, p.r - 3)) + ')', eur(sim2(p.r - 3))], ['Erwartet (' + pct(p.r) + ')', eur(V), true], ['Stärker (' + pct(p.r + 3) + ')', eur(sim2(p.r + 3))]]);
-      $('p_tiles').innerHTML = tiles([['Eingezahlt', eur(C)], ['Erträge', eur(V - C), true], ['Nach Steuern', eur(net)]]);
       $('p_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Erträge', eur(V - C)], ['Steuern beim Verkauf', eur(tax)], ['Auszahlung nach Steuern', eur(net)], ['Kaufkraft in heutigem Geld', eur(real)]]);
-      const step = p.J <= 10 ? 1 : 5, rows = series.filter(s => s.y > 0 && (s.y % step === 0 || s.y === p.J));
-      $('p_tbl').innerHTML = '<thead><tr><th>Jahr</th><th>Eingezahlt</th><th>Erträge</th><th>Depotwert</th></tr></thead><tbody>'
-        + rows.map(s => '<tr><td>' + s.y + '</td><td class="num">' + eur(s.C) + '</td><td class="num">' + eur(s.V - s.C) + '</td><td class="num">' + eur(s.V) + '</td></tr>').join('') + '</tbody>';
+      const MS = [5, 10, 15, 20, 25, 30];
+      if (MS.indexOf(p.J) < 0) MS.push(p.J);
+      MS.sort((a, b) => a - b);
+      const at = yrs => { let v = p.start, c = p.start, q = p.rate; for (let y = 1; y <= yrs; y++) { for (let m = 0; m < 12; m++) { v += q; c += q; v *= 1 + g; } q *= 1 + p.dyn / 100; } return { v, c }; };
+      $('p_ms').innerHTML = '<thead><tr><th>Nach</th><th>Eingezahlt</th><th>Depotwert</th></tr></thead><tbody>'
+        + MS.map(y => { const r = at(y); return '<tr' + (y === p.J ? ' class="on"' : '') + '><td>' + y + ' Jahren</td><td class="num">' + eur(r.c) + '</td><td class="num"><b>' + eur(r.v) + '</b></td></tr>'; }).join('') + '</tbody>';
       draw();
       bar('Depotwert nach ' + p.J + ' J.', eur(V));
       save();

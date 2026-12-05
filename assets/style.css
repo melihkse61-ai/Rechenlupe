@@ -160,3 +160,10 @@ footer a{color:#cfe8da}
 @media(max-width:420px){.head h1{font-size:28px}}
 @media(max-width:520px){nav{gap:6px}nav a{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:14px}}
 .hero h1{max-width:none;overflow-wrap:normal;word-break:normal;hyphens:auto;font-size:clamp(26px,8vw,58px)}
+
+.ms h3,.scen h3{font-size:15px;margin:0 0 6px;color:var(--mut);font-weight:700}
+.ms .tbl{width:100%;font-size:15px}
+.ms .tbl th,.ms .tbl td{padding:8px 4px;text-align:right}
+.ms .tbl th:first-child,.ms .tbl td:first-child{text-align:left}
+.ms .tbl tr.on td{background:var(--soft);font-weight:700}
+.res-more .scen{margin-top:14px}
