@@ -154,7 +154,7 @@ footer a{color:#cfe8da}
 .share-btn{font:inherit;font-weight:800;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 16px;cursor:pointer}
 .share-btn:hover{background:var(--soft)}
 .share-msg{color:var(--emd);font-weight:700;font-size:14px}
-.two .f{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:6px}
+.two .f{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:6px}
 .two .f>label{align-self:end}
 .head h1{hyphens:manual}
 @media(max-width:420px){.head h1{font-size:28px}}
@@ -167,3 +167,6 @@ footer a{color:#cfe8da}
 .ms .tbl th:first-child,.ms .tbl td:first-child{text-align:left}
 .ms .tbl tr.on td{background:var(--soft);font-weight:700}
 .res-more .scen{margin-top:14px}
+
+.rng{width:100%;margin:10px 0 2px;accent-color:var(--em);height:28px;cursor:pointer;background:transparent}
+.rng{margin:2px 0 0}.rng:focus-visible{outline:2px solid var(--em);outline-offset:2px}.rng:focus:not(:focus-visible){outline:none}

@@ -457,6 +457,39 @@
   }
 
 
+
+  /* ---------- Regler zu ausgewählten Feldern ---------- */
+  const SLIDERS = {
+    p_rate: [25, 2000, 25], p_jahre: [1, 50, 1], p_rend: [0, 12, 0.5],
+    b_zins: [0.5, 8, 0.1], b_tilg: [1, 6, 0.5], b_bind: [5, 30, 1],
+    a_beitrag: [10, 500, 5], a_rend: [0, 12, 0.5],
+    s_zins: [0.5, 8, 0.1], s_rend: [0, 12, 0.5], s_jahre: [1, 30, 1],
+    i_jahre: [1, 50, 1], i_inf: [0, 10, 0.1],
+    k_jahre: [1, 50, 1], k_rend: [0, 12, 0.5],
+    f_rend: [0, 12, 0.5]
+  };
+  function initSliders() {
+    Object.keys(SLIDERS).forEach(id => {
+      const inp = $(id);
+      if (!inp) return;
+      const [mn, mx, st] = SLIDERS[id];
+      const r = document.createElement('input');
+      r.type = 'range'; r.className = 'rng'; r.min = mn; r.max = mx; r.step = st;
+      r.setAttribute('aria-label', (document.querySelector('label[for="' + id + '"]') || {}).textContent || id);
+      r.tabIndex = -1;
+      const box = inp.closest('.in');
+      box.insertAdjacentElement('afterend', r);
+      const sync = () => { r.value = Math.min(mx, Math.max(mn, num(id))); };
+      sync();
+      inp.addEventListener('input', sync);
+      r.addEventListener('input', () => {
+        const v = parseFloat(r.value);
+        inp.value = v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+  }
+
   /* ---------- Ergebnis teilen ---------- */
   function initShare() {
     const res = document.querySelector('.res');
@@ -495,5 +528,6 @@
   if ($('fp')) initSparplan();
   if ($('fl')) initLv();
   if ($('fa')) initAvd();
+  initSliders();
   initShare();
 })();
