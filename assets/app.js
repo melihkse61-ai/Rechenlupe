@@ -618,6 +618,7 @@
           const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), v = from + (to.v - from) * e;
           busy = true;
           el.textContent = k < 1 ? v.toLocaleString('de-DE', { minimumFractionDigits: to.dec, maximumFractionDigits: to.dec }) + (to.suf ? ' ' + to.suf : '') : fin;
+          mo.takeRecords(); // eigene Zwischenwerte nicht als neues Ergebnis werten
           busy = false;
           if (k < 1) raf = requestAnimationFrame(step);
         };
