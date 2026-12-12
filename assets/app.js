@@ -655,7 +655,91 @@
     });
   }
 
+
+  /* ---------- Brutto-Netto ---------- */
+  const BN27 = { rvBBG: 8850, kvBBG: 6375, vspRV: 101400, vspKV: 69750 };
+  function tarif(x) { // §32a EStG 2026
+    x = Math.floor(x);
+    if (x <= 12348) return 0;
+    if (x <= 17799) { const y = (x - 12348) / 10000; return Math.floor((914.51 * y + 1400) * y); }
+    if (x <= 69878) { const z = (x - 17799) / 10000; return Math.floor((173.10 * z + 2397) * z + 1034.87); }
+    if (x <= 277825) return Math.floor(0.42 * x - 11135.63);
+    return Math.floor(0.45 * x - 19470.38);
+  }
+  function up56(zx) { const d = (tarif(zx * 1.25) - tarif(zx * 0.75)) * 2; return Math.max(d, Math.floor(zx * 0.14)); }
+  function mst56(zzx) {
+    const W1 = 14071, W2 = 34939, W3 = 222260;
+    if (zzx > W2) {
+      let st = up56(W2);
+      if (zzx > W3) { st = Math.floor(st + (W3 - W2) * 0.42); return Math.floor(st + (zzx - W3) * 0.45); }
+      return Math.floor(st + (zzx - W2) * 0.42);
+    }
+    let st = up56(zzx);
+    if (zzx > W1) { const vergl = st; const hoch = Math.floor(up56(W1) + (zzx - W1) * 0.42); st = Math.min(hoch, vergl); }
+    return st;
+  }
+  function est(zve, kl) {
+    zve = Math.max(0, Math.floor(zve));
+    if (kl === 3) return 2 * tarif(Math.floor(zve / 2));
+    if (kl === 5 || kl === 6) return mst56(zve);
+    return tarif(zve);
+  }
+  function brutto(p) {
+    const c = BN27, B = p.brutto, kl = p.kl, kinder = p.kinder, zus = p.zus;
+    const pvAN = (p.sachsen ? 0.023 : 0.018) + (kinder === 0 && p.ue23 !== false ? 0.006 : 0) - (kinder >= 2 ? 0.0025 * Math.min(kinder - 1, 4) : 0);
+    const rv = Math.min(B, c.rvBBG) * 0.093, av = Math.min(B, c.rvBBG) * 0.013;
+    const kv = Math.min(B, c.kvBBG) * (0.073 + zus / 200), pv = Math.min(B, c.kvBBG) * pvAN;
+    const J = B * 12;
+    const vRV = Math.min(J, c.vspRV) * 0.093;
+    const vKV = Math.min(J, c.vspKV) * (0.07 + zus / 200), vPV = Math.min(J, c.vspKV) * pvAN;
+    const vAV = kl === 6 ? 0 : Math.min(J, c.vspRV) * 0.013;
+    let kpa = vKV + vPV; if (kpa < 1900) kpa = Math.min(1900, kpa + vAV);
+    const vsp = Math.ceil(vRV + kpa);
+    const fb = (kl === 6 ? 0 : 1230 + 36) + (kl === 2 ? 4260 : 0);
+    const zve = Math.max(0, J - fb - vsp);
+    const lstJ = est(zve, kl);
+    const kfb = kl === 4 ? 4878 * kinder : (kl <= 3 ? 9756 * kinder : 0);
+    const bmg = est(Math.max(0, zve - kfb), kl);
+    const free = 20350 * (kl === 3 ? 2 : 1);
+    const soliJ = bmg > free ? Math.min(bmg * 0.055, (bmg - free) * 0.119) : 0;
+    const kistJ = bmg * (p.kist || 0);
+    const lst = Math.floor(lstJ / 12 * 100) / 100, soli = Math.floor(soliJ / 12 * 100) / 100, kist = Math.floor(kistJ / 12 * 100) / 100;
+    const sv = rv + av + kv + pv, steuer = lst + soli + kist;
+    return { lst, soli, kist, rv, av, kv, pv, sv, steuer, netto: B - sv - steuer, zve, vsp };
+  }
+  function initBN() {
+    const ids = ['n_brutto', 'n_zus'];
+    const seg = { kl: '1', kinder: '0', kist: '0', sachsen: 'nein' };
+    const save = remember('rechenlupe-bn', ids, seg);
+    function calc() {
+      const B = Math.max(0, num('n_brutto')), kl = parseInt(seg.kl, 10) || 1, kinder = parseInt(seg.kinder, 10) || 0;
+      const zus = Math.max(0, Math.min(6, num('n_zus')));
+      const r = brutto({ brutto: B, kl, kinder, zus, kist: (parseInt(seg.kist, 10) || 0) / 100, sachsen: seg.sachsen === 'ja' });
+      const ab = B - r.netto;
+      $('n_big').textContent = eur(r.netto);
+      $('n_verdict').textContent = 'Dein Netto im Monat';
+      $('n_sub').textContent = B <= 0 ? 'Trag dein Bruttogehalt ein.'
+        : B <= 633 ? 'Bis 633 € im Monat ist das ein Minijob. Dafür gelten eigene Regeln, der Rechner passt hier nicht.'
+        : B < 2000 ? 'Achtung: Zwischen 633 und 2.000 € zahlst du im Übergangsbereich weniger Sozialabgaben. Dein Netto ist dann etwas höher als hier angezeigt.'
+        : 'Von ' + eur(B) + ' brutto gehen ' + eur(ab) + ' ab, das sind ' + pct(Math.round(ab / B * 1000) / 10) + '.';
+      $('n_tiles').innerHTML = tiles([['Netto im Jahr', eur(r.netto * 12)], ['Steuern', eur(r.steuer)], ['Sozialabgaben', eur(r.sv), true]]);
+      const e2 = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v);
+      $('n_kv').innerHTML = kv([
+        ['Lohnsteuer', e2(r.lst)], ['Solidaritätszuschlag', e2(r.soli)], ['Kirchensteuer', e2(r.kist)],
+        ['Rentenversicherung', e2(r.rv)], ['Arbeitslosenversicherung', e2(r.av)], ['Krankenversicherung', e2(r.kv)], ['Pflegeversicherung', e2(r.pv)],
+        ['Abzüge gesamt', e2(ab)], ['Netto', e2(r.netto)]
+      ]);
+      bar('Netto im Monat', eur(r.netto));
+      save();
+    }
+    bindSeg(seg, calc);
+    $('fn').addEventListener('input', calc);
+    $('fn').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   if ($('ff')) initFruehstart();
+  if ($('fn')) initBN();
   if ($('fi')) initInflation();
   if ($('fh')) initHaushalt();
   if ($('fb')) initBau();

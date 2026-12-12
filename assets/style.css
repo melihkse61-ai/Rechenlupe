@@ -206,3 +206,6 @@ footer a{color:#cfe8da}
 .t27 th:nth-child(1),.t27 td:nth-child(1){width:42%}
 .t27 th:nth-child(2),.t27 td:nth-child(2){width:auto}
 .t27 .st{margin-top:6px}
+
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg6{grid-template-columns:repeat(6,1fr)}
