@@ -570,7 +570,7 @@
   /* ---------- Regler zu ausgewählten Feldern ---------- */
   const SLIDERS = {
     p_rate: [25, 2000, 25], p_jahre: [1, 50, 1], p_rend: [0, 12, 0.5],
-    b_zins: [0.5, 8, 0.1], b_tilg: [1, 6, 0.5], b_bind: [5, 30, 1],
+    b_zins: [0.5, 8, 0.1], k_zins: [0.5, 8, 0.1], k_tilg: [1, 6, 0.5], k_jahre: [5, 40, 1], k_miete: [300, 4000, 50], b_tilg: [1, 6, 0.5], b_bind: [5, 30, 1],
     a_beitrag: [10, 500, 5], a_rend: [0, 12, 0.5],
     s_zins: [0.5, 8, 0.1], s_rend: [0, 12, 0.5], s_jahre: [1, 30, 1],
     i_jahre: [1, 50, 1], i_inf: [0, 10, 0.1],
@@ -689,8 +689,10 @@
   function brutto(p) {
     const c = BN27, B = p.brutto, kl = p.kl, kinder = p.kinder, zus = p.zus;
     const pvAN = (p.sachsen ? 0.023 : 0.018) + (kinder === 0 && p.ue23 !== false ? 0.006 : 0) - (kinder >= 2 ? 0.0025 * Math.min(kinder - 1, 4) : 0);
-    const rv = Math.min(B, c.rvBBG) * 0.093, av = Math.min(B, c.rvBBG) * 0.013;
-    const kv = Math.min(B, c.kvBBG) * (0.073 + zus / 200), pv = Math.min(B, c.kvBBG) * pvAN;
+    if (B <= 633) return { lst: 0, soli: 0, kist: 0, rv: 0, av: 0, kv: 0, pv: 0, sv: 0, steuer: 0, netto: B, zve: 0, vsp: 0, mini: true };
+    const midi = B < 2000 && !p.azubi, sb = midi ? 2000 / (2000 - 633) * (B - 633) : B;
+    const rv = Math.min(sb, c.rvBBG) * 0.093, av = Math.min(sb, c.rvBBG) * 0.013;
+    const kv = Math.min(sb, c.kvBBG) * (0.073 + zus / 200), pv = Math.min(sb, c.kvBBG) * pvAN;
     const J = B * 12;
     const vRV = Math.min(J, c.vspRV) * 0.093;
     const vKV = Math.min(J, c.vspKV) * (0.07 + zus / 200), vPV = Math.min(J, c.vspKV) * pvAN;
@@ -707,7 +709,7 @@
     const kistJ = bmg * (p.kist || 0);
     const lst = Math.floor(lstJ / 12 * 100) / 100, soli = Math.floor(soliJ / 12 * 100) / 100, kist = Math.floor(kistJ / 12 * 100) / 100;
     const sv = rv + av + kv + pv, steuer = lst + soli + kist;
-    return { lst, soli, kist, rv, av, kv, pv, sv, steuer, netto: B - sv - steuer, zve, vsp };
+    return { lst, soli, kist, rv, av, kv, pv, sv, steuer, netto: B - sv - steuer, zve, vsp, midi };
   }
   function initBN() {
     const ids = ['n_brutto', 'n_zus', 'n_alter', 'n_land'];
@@ -726,8 +728,8 @@
       $('n_verdict').textContent = jahr ? 'Dein Netto im Jahr' : 'Dein Netto im Monat';
       $('n_big').textContent = eur(r.netto * f);
       $('n_sub').textContent = B <= 0 ? 'Trag dein Bruttogehalt ein.'
-        : B <= 633 ? 'Bis 633 € im Monat ist das ein Minijob. Dafür gelten eigene Regeln, der Rechner passt hier nicht.'
-        : B < 2000 ? 'Achtung: Zwischen 633 und 2.000 € im Monat zahlst du im Übergangsbereich weniger Sozialabgaben. Dein Netto ist dann etwas höher als hier angezeigt.'
+        : r.mini ? 'Bis 633 € im Monat ist das ein Minijob: Brutto ist gleich Netto, wenn du dich von der Rentenversicherung befreien lässt. Die Steuer zahlt meist der Arbeitgeber pauschal.'
+        : r.midi ? 'Midijob: Zwischen 633 und 2.000 € zahlst du weniger Sozialabgaben, das ist hier schon eingerechnet. Für Azubis gilt das nicht.'
         : alter >= 64 ? 'Ab 64 kann ein Altersentlastungsbetrag dazukommen, der hier nicht eingerechnet ist. Dein Netto ist dann etwas höher.'
         : 'Von ' + eur(B * f) + ' brutto bleiben dir ' + pct(Math.round(r.netto / B * 1000) / 10) + '.';
       if (B > 0) {
@@ -753,14 +755,93 @@
     calc();
   }
 
+  function initKM() {
+    const ids = ['k_preis', 'k_ek', 'k_zins', 'k_tilg', 'k_miete', 'k_jahre', 'k_nk', 'k_inst', 'k_wert', 'k_mst', 'k_rend'];
+    const save = remember('rechenlupe-km', ids, null);
+    function sim(o) {
+      const P = o.preis, nk = P * o.nk / 100, kredit = Math.max(0, P + nk - o.ek);
+      const iz = o.zins / 1200, rate = kredit * (o.zins + o.tilg) / 1200;
+      const ia = Math.pow(1 + o.rend / 100, 1 / 12) - 1;
+      let schuld = kredit, wert = P, miete = o.miete, depM = Math.max(0, o.ek), depK = Math.max(0, o.ek - P - nk) > 0 ? 0 : 0;
+      if (o.ek > P + nk) depK = o.ek - P - nk;
+      const rows = [{ j: 0, k: wert - schuld + depK, m: depM }];
+      let frei = null, zinsen = 0;
+      for (let m = 1; m <= o.jahre * 12; m++) {
+        let r = 0;
+        if (schuld > 0.005) { const z = schuld * iz; zinsen += z; r = Math.min(rate, schuld + z); schuld = schuld + z - r; if (schuld <= 0.005 && frei === null) frei = m; }
+        const kostK = r + P * Math.pow(1 + o.wert / 100, (m - 1) / 12) * o.inst / 1200;
+        depM *= 1 + ia; depK *= 1 + ia;
+        if (kostK > miete) depM += kostK - miete; else depK += miete - kostK;
+        if (m % 12 === 0) {
+          wert = P * Math.pow(1 + o.wert / 100, m / 12);
+          rows.push({ j: m / 12, k: wert - Math.max(0, schuld) + depK, m: depM, schuld: Math.max(0, schuld) });
+          miete *= 1 + o.mst / 100;
+        }
+      }
+      return { rows, rate, kredit, frei, nk, zinsen };
+    }
+    function chart(rows) {
+      const W = 560, H = 220, L = 66, R = 22, B = 24, top = Math.max(1, ...rows.map(r => Math.max(r.k, r.m)));
+      const mag = Math.pow(10, Math.floor(Math.log10(top / 4))), st = [1, 2, 2.5, 5, 10].map(f => f * mag).find(f => f * 4 >= top), mx = st * 4;
+      const x = j => L + (W - L - R) * j / rows[rows.length - 1].j, y = v => 8 + (H - B - 8) * (1 - Math.max(0, v) / mx);
+      const line = key => rows.map((r, i) => (i ? 'L' : 'M') + x(r.j).toFixed(1) + ' ' + y(r[key]).toFixed(1)).join(' ');
+      let g = '';
+      for (let i = 0; i <= 4; i++) { const v = mx * i / 4; g += '<line x1="' + L + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" class="gl"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : Math.round(v / 1000) + ' Tsd.') + '</text>'; }
+      const last = rows[rows.length - 1].j, step = last > 20 ? 10 : 5;
+      for (let j = 0; j <= last; j += step) g += '<text x="' + x(j) + '" y="' + (H - 6) + '" text-anchor="middle">' + (j ? j + ' J.' : 'Start') + '</text>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Vermögen Kaufen und Mieten im Vergleich">' + g + '<path d="' + line('m') + '" class="lm"/><path d="' + line('k') + '" class="lk"/></svg><div class="stk-l"><span><b class="s-s"></b>Kaufen</span><span><b class="s-n"></b>Mieten und anlegen</span></div>';
+    }
+    function calc() {
+      const o = { preis: Math.max(0, num('k_preis')), ek: Math.max(0, num('k_ek')), zins: Math.max(0, num('k_zins')), tilg: Math.max(0.5, num('k_tilg')), miete: Math.max(0, num('k_miete')), jahre: Math.round(Math.min(50, Math.max(1, num('k_jahre') || 30))), nk: Math.max(0, num('k_nk')), inst: Math.max(0, num('k_inst')), wert: num('k_wert'), mst: num('k_mst'), rend: num('k_rend') };
+      const r = sim(o), end = r.rows[r.rows.length - 1], diff = end.k - end.m;
+      const be = r.rows.find(x => x.j > 0 && x.k >= x.m);
+      $('k_verdict').textContent = (diff >= 0 ? 'Kaufen' : 'Mieten') + ' liegt nach ' + o.jahre + ' Jahren vorn';
+      $('k_big').textContent = '+' + eur(Math.abs(diff));
+      const fak = o.miete > 0 ? o.preis / (o.miete * 12) : 0;
+      $('k_sub').textContent = (diff >= 0 ? 'Als Käufer hast du am Ende mehr Vermögen' : 'Als Mieter, der die Differenz anlegt, hast du am Ende mehr Vermögen')
+        + (be && diff >= 0 ? ', Kaufen liegt ab Jahr ' + be.j + ' vorn.' : '.') + ' Der Kaufpreis entspricht ' + fak.toFixed(1).replace('.', ',') + ' Jahreskaltmieten.';
+      $('k_tiles').innerHTML = tiles([['Vermögen Käufer', eur(end.k), diff >= 0], ['Vermögen Mieter', eur(end.m), diff < 0], ['Kreditrate im Monat', eur(r.rate)]]);
+      $('k_chart').innerHTML = chart(r.rows);
+      let t = '<thead><tr><th>Nach</th><th>Käufer</th><th>Mieter</th></tr></thead><tbody>';
+      r.rows.forEach(x => { if (x.j && (x.j % 5 === 0 || x.j === o.jahre)) t += '<tr' + (x.j === o.jahre ? ' class="on"' : '') + '><td>' + x.j + ' Jahren</td><td>' + eur(x.k) + '</td><td>' + eur(x.m) + '</td></tr>'; });
+      $('k_tbl').innerHTML = t + '</tbody>';
+      bar(diff >= 0 ? 'Kaufen liegt vorn' : 'Mieten liegt vorn', '+' + eur(Math.abs(diff)));
+      save();
+    }
+    $('fkm').addEventListener('input', calc);
+    $('fkm').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
+  function initSearch() {
+    const inp = $('sx'), box = $('sx_res'), data = window.__SX || [];
+    const n = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+    const idx = data.map(d => ({ d, t: n(d.t), x: n(d.d) }));
+    const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function run() {
+      const q = n(inp.value.trim());
+      if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+      const ws = q.split(/\s+/);
+      const hits = idx.map(e => { let sc = 0; for (const w of ws) { const a = e.t.indexOf(w), b = e.x.indexOf(w); if (a < 0 && b < 0) return null; sc += a === 0 ? 6 : a > 0 ? 4 : 1; } if (e.d.k === 'Rechner') sc += 3; return { e, sc }; }).filter(Boolean).sort((a, b) => b.sc - a.sc).slice(0, 8);
+      box.innerHTML = hits.length ? hits.map(h => '<a href="' + h.e.d.u + '"><span class="sx-k">' + h.e.d.k + '</span><b>' + esc(h.e.d.t) + '</b><span>' + esc(h.e.d.d) + '</span></a>').join('') : '<p class="sx-none">Nichts gefunden. Versuch es mit einem anderen Wort, z. B. „Rente“ oder „Zins“.</p>';
+      box.hidden = false;
+    }
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const a = box.querySelector('a'); if (a) location.href = a.href; } if (e.key === 'Escape') { inp.value = ''; run(); } });
+    document.addEventListener('click', e => { if (!e.target.closest('.sx')) box.hidden = true; });
+    inp.addEventListener('focus', run);
+  }
+
   if ($('ff')) initFruehstart();
   if ($('fn')) initBN();
+  if ($('fkm')) initKM();
+  if ($('sx')) initSearch();
   if ($('fi')) initInflation();
   if ($('fh')) initHaushalt();
   if ($('fb')) initBau();
   if ($('fz')) initZins();
   if ($('fr')) initRente();
-  const NOFMT = ['f_jahr', 'n_alter'];
+  const NOFMT = ['f_jahr', 'n_alter', 'k_jahre'];
   const fmt = inp => { if (NOFMT.indexOf(inp.id) > -1) { inp.value = String(Math.round(num(inp.id)) || ''); return; } const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
