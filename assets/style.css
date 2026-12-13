@@ -436,3 +436,9 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .chip[aria-pressed=true],.chip.on{background:light-dark(#0d3b2b,var(--ink));border-color:light-dark(#0d3b2b,var(--ink));color:light-dark(#fff,var(--bg))}
 .tvbox{border:1px solid var(--line)!important;border-radius:16px;background:var(--card);box-shadow:var(--sh)}
 .tvph button{background:#0d3b2b}
+.ntab td,.ntab th{white-space:nowrap}
+.ntab td:first-child,.ntab th:first-child{position:sticky;left:0;background:var(--card);font-weight:700;z-index:1}
+.ntab tr.hl td{background:var(--rs)}
+.tab-link{margin:18px 0 0;font-weight:600}
+.tab-link a{color:var(--emd)}
+.ntab{min-width:680px}.ntab td,.ntab th{padding:9px 10px}.ntab td:first-child,.ntab th:first-child{box-shadow:1px 0 0 var(--line)}
