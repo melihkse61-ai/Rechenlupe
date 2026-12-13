@@ -708,32 +708,45 @@
     return { lst, soli, kist, rv, av, kv, pv, sv, steuer, netto: B - sv - steuer, zve, vsp };
   }
   function initBN() {
-    const ids = ['n_brutto', 'n_zus'];
-    const seg = { kl: '1', kinder: '0', kist: '0', sachsen: 'nein' };
-    const save = remember('rechenlupe-bn', ids, seg);
+    const ids = ['n_brutto', 'n_zus', 'n_alter', 'n_land'];
+    const seg = { kl: '1', kinder: '0', kist: 'nein', zeit: 'm' };
+    const save = remember('rechenlupe-bn2', ids, seg);
+    const KH = { '1': 'Ledig, geschieden oder dauernd getrennt lebend.', '2': 'Alleinerziehend mit Kind im Haushalt.', '3': 'Verheiratet, Partner hat Klasse 5 oder kein Gehalt.', '4': 'Verheiratet, beide verdienen ähnlich viel.', '5': 'Verheiratet, Partner hat Klasse 3.', '6': 'Für einen Zweit- oder Nebenjob.' };
     function calc() {
-      const B = Math.max(0, num('n_brutto')), kl = parseInt(seg.kl, 10) || 1, kinder = parseInt(seg.kinder, 10) || 0;
+      const raw = Math.max(0, num('n_brutto')), jahr = seg.zeit === 'j';
+      const B = jahr ? raw / 12 : raw, kl = parseInt(seg.kl, 10) || 1, kinder = parseInt(seg.kinder, 10) || 0;
+      const land = $('n_land').value, alter = num('n_alter') || 30;
       const zus = Math.max(0, Math.min(6, num('n_zus')));
-      const r = brutto({ brutto: B, kl, kinder, zus, kist: (parseInt(seg.kist, 10) || 0) / 100, sachsen: seg.sachsen === 'ja' });
-      const ab = B - r.netto;
-      $('n_big').textContent = eur(r.netto);
-      $('n_verdict').textContent = 'Dein Netto im Monat';
+      const kistSatz = seg.kist === 'ja' ? ((land === 'Bayern' || land === 'Baden-Württemberg') ? 0.08 : 0.09) : 0;
+      const r = brutto({ brutto: B, kl, kinder, zus, kist: kistSatz, sachsen: land === 'Sachsen', ue23: alter >= 23 });
+      const ab = B - r.netto, f = jahr ? 12 : 1;
+      $('n_klh').textContent = KH[seg.kl] || '';
+      $('n_verdict').textContent = jahr ? 'Dein Netto im Jahr' : 'Dein Netto im Monat';
+      $('n_big').textContent = eur(r.netto * f);
       $('n_sub').textContent = B <= 0 ? 'Trag dein Bruttogehalt ein.'
         : B <= 633 ? 'Bis 633 € im Monat ist das ein Minijob. Dafür gelten eigene Regeln, der Rechner passt hier nicht.'
-        : B < 2000 ? 'Achtung: Zwischen 633 und 2.000 € zahlst du im Übergangsbereich weniger Sozialabgaben. Dein Netto ist dann etwas höher als hier angezeigt.'
-        : 'Von ' + eur(B) + ' brutto gehen ' + eur(ab) + ' ab, das sind ' + pct(Math.round(ab / B * 1000) / 10) + '.';
-      $('n_tiles').innerHTML = tiles([['Netto im Jahr', eur(r.netto * 12)], ['Steuern', eur(r.steuer)], ['Sozialabgaben', eur(r.sv), true]]);
+        : B < 2000 ? 'Achtung: Zwischen 633 und 2.000 € im Monat zahlst du im Übergangsbereich weniger Sozialabgaben. Dein Netto ist dann etwas höher als hier angezeigt.'
+        : alter >= 64 ? 'Ab 64 kann ein Altersentlastungsbetrag dazukommen, der hier nicht eingerechnet ist. Dein Netto ist dann etwas höher.'
+        : 'Von ' + eur(B * f) + ' brutto bleiben dir ' + pct(Math.round(r.netto / B * 1000) / 10) + '.';
+      if (B > 0) {
+        const pc = v => Math.max(0, v / B * 100);
+        $('n_stack').innerHTML = '<div class="stk"><i class="s-n" style="width:' + pc(r.netto) + '%"></i><i class="s-s" style="width:' + pc(r.steuer) + '%"></i><i class="s-v" style="width:' + pc(r.sv) + '%"></i></div>'
+          + '<div class="stk-l"><span><b class="s-n"></b>Netto ' + pct(Math.round(pc(r.netto) * 10) / 10) + '</span><span><b class="s-s"></b>Steuern ' + pct(Math.round(pc(r.steuer) * 10) / 10) + '</span><span><b class="s-v"></b>Sozialabgaben ' + pct(Math.round(pc(r.sv) * 10) / 10) + '</span></div>';
+      } else $('n_stack').innerHTML = '';
       const e2 = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v);
-      $('n_kv').innerHTML = kv([
-        ['Lohnsteuer', e2(r.lst)], ['Solidaritätszuschlag', e2(r.soli)], ['Kirchensteuer', e2(r.kist)],
-        ['Rentenversicherung', e2(r.rv)], ['Arbeitslosenversicherung', e2(r.av)], ['Krankenversicherung', e2(r.kv)], ['Pflegeversicherung', e2(r.pv)],
-        ['Abzüge gesamt', e2(ab)], ['Netto', e2(r.netto)]
-      ]);
-      bar('Netto im Monat', eur(r.netto));
+      const row = (l, v, c) => '<tr' + (c ? ' class="' + c + '"' : '') + '><td>' + l + '</td><td>' + e2(v) + '</td><td>' + e2(v * 12) + '</td></tr>';
+      const neg = (l, v) => v > 0 ? row('− ' + l, v) : '';
+      $('n_abr').innerHTML = '<thead><tr><th></th><th>Monat</th><th>Jahr</th></tr></thead><tbody>'
+        + row('Bruttogehalt', B, 'a-b')
+        + '<tr class="a-h"><td colspan="3">Steuern</td></tr>' + row('− Lohnsteuer', r.lst) + neg('Solidaritätszuschlag', r.soli) + neg('Kirchensteuer', r.kist)
+        + '<tr class="a-h"><td colspan="3">Sozialabgaben</td></tr>' + row('− Rentenversicherung', r.rv) + row('− Arbeitslosenversicherung', r.av) + row('− Krankenversicherung', r.kv) + row('− Pflegeversicherung', r.pv)
+        + row('Nettogehalt', r.netto, 'a-n') + '</tbody>';
+      bar(jahr ? 'Netto im Jahr' : 'Netto im Monat', eur(r.netto * f));
       save();
     }
     bindSeg(seg, calc);
     $('fn').addEventListener('input', calc);
+    $('fn').addEventListener('change', calc);
     $('fn').addEventListener('submit', e => e.preventDefault());
     calc();
   }
@@ -745,7 +758,7 @@
   if ($('fb')) initBau();
   if ($('fz')) initZins();
   if ($('fr')) initRente();
-  const NOFMT = ['f_jahr'];
+  const NOFMT = ['f_jahr', 'n_alter'];
   const fmt = inp => { if (NOFMT.indexOf(inp.id) > -1) { inp.value = String(Math.round(num(inp.id)) || ''); return; } const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
