@@ -590,9 +590,11 @@
       r.tabIndex = -1;
       const box = inp.closest('.in');
       box.insertAdjacentElement('afterend', r);
-      const sync = () => { r.value = Math.min(mx, Math.max(mn, num(id))); };
+      const fill = () => r.style.setProperty('--p', ((r.value - mn) / (mx - mn) * 100) + '%');
+      const sync = () => { r.value = Math.min(mx, Math.max(mn, num(id))); fill(); };
       sync();
       inp.addEventListener('input', sync);
+      r.addEventListener('input', fill);
       r.addEventListener('input', () => {
         const v = parseFloat(r.value);
         inp.value = v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
