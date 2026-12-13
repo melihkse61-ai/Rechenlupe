@@ -272,7 +272,7 @@ footer{border-top:0}
 /* Kopfleiste Tannengrün */
 .top{background:#0d3b2b;color:#fff}
 .brand{color:#fff}
-.brand svg [stroke]{stroke:#fff}.brand svg rect,.brand svg path:not([stroke]){fill:#04140d}
+
 nav a{border:1.5px solid rgba(255,255,255,.35);color:#fff}
 nav a:hover{border-color:#fff}
 nav a[aria-current=page]{background:#fff;color:#0d3b2b;border-color:#fff}
@@ -430,3 +430,9 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .soft2:has(.trust){display:none}
 }
 @media(max-width:760px){.hc a b{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}}
+:root{--pk:light-dark(#eaf7f0,#0d2a1f)}
+/* Märkte im Vergleich: ruhiger */
+.chip{border:1.5px solid var(--line);background:var(--card);font-weight:650;border-radius:999px;padding:10px 16px}
+.chip[aria-pressed=true],.chip.on{background:light-dark(#0d3b2b,var(--ink));border-color:light-dark(#0d3b2b,var(--ink));color:light-dark(#fff,var(--bg))}
+.tvbox{border:1px solid var(--line)!important;border-radius:16px;background:var(--card);box-shadow:var(--sh)}
+.tvph button{background:#0d3b2b}
