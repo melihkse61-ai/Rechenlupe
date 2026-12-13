@@ -269,3 +269,10 @@ footer{border-top:0}
 .lx dd{margin:0 0 12px;padding:6px 18px 16px;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px}
 .lx dd p{margin:0}.lx-go{margin-top:8px!important;display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:600;font-size:15px}
 .lx dt:target,.lx dt:target+dd{border-color:var(--em);background:var(--rs)}
+/* Kopfleiste Tannengrün */
+.top{background:#0d3b2b;color:#fff}
+.brand{color:#fff}
+.brand svg [stroke]{stroke:#fff}.brand svg rect,.brand svg path:not([stroke]){fill:#04140d}
+nav a{border:1.5px solid rgba(255,255,255,.35);color:#fff}
+nav a:hover{border-color:#fff}
+nav a[aria-current=page]{background:#fff;color:#0d3b2b;border-color:#fff}
