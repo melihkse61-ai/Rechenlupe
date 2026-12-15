@@ -453,3 +453,13 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .st-u{background:var(--soft);color:var(--mut)}
 .st-n{background:light-dark(#e3eefe,#13284a);color:light-dark(#1d4ed8,#9cc3ff)}
 @media(max-width:560px){.ztab{min-width:560px}}
+/* Ratgeber am PC breiter nutzen */
+@media(min-width:1080px){
+.rg{grid-template-columns:minmax(0,780px) 320px;justify-content:space-between;gap:48px}
+.toc{margin-top:0;top:24px;padding:20px 22px}
+.toc ol{gap:8px}
+}
+.toc-cta{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.toc-cta .cta{display:block;text-align:center;margin-top:6px;font-size:15px;padding:11px 14px}
+.toc-zl{display:block;margin-top:14px;font-size:14px!important;font-weight:650;color:var(--emd)!important}
+.rg .tbl td:first-child,.rg .tbl th:first-child{width:1%;white-space:nowrap;padding-right:24px}
