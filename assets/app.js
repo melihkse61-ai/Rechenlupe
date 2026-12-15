@@ -762,23 +762,25 @@
       const P = o.preis, nk = P * o.nk / 100, kredit = Math.max(0, P + nk - o.ek);
       const iz = o.zins / 1200, rate = kredit * (o.zins + o.tilg) / 1200;
       const ia = Math.pow(1 + o.rend / 100, 1 / 12) - 1;
-      let schuld = kredit, wert = P, miete = o.miete, depM = Math.max(0, o.ek), depK = Math.max(0, o.ek - P - nk) > 0 ? 0 : 0;
+      let schuld = kredit, wert = P, miete = o.miete, depM = Math.max(0, o.ek), depK = 0;
       if (o.ek > P + nk) depK = o.ek - P - nk;
+      let einM = depM, einK = depK, first = null;
       const rows = [{ j: 0, k: wert - schuld + depK, m: depM }];
       let frei = null, zinsen = 0;
       for (let m = 1; m <= o.jahre * 12; m++) {
         let r = 0;
         if (schuld > 0.005) { const z = schuld * iz; zinsen += z; r = Math.min(rate, schuld + z); schuld = schuld + z - r; if (schuld <= 0.005 && frei === null) frei = m; }
-        const kostK = r + P * Math.pow(1 + o.wert / 100, (m - 1) / 12) * o.inst / 1200;
+        const inst = P * Math.pow(1 + o.wert / 100, (m - 1) / 12) * o.inst / 1200, kostK = r + inst;
+        if (m === 1) first = { rate: r, inst, miete, diff: kostK - miete };
         depM *= 1 + ia; depK *= 1 + ia;
-        if (kostK > miete) depM += kostK - miete; else depK += miete - kostK;
+        if (kostK > miete) { depM += kostK - miete; einM += kostK - miete; } else { depK += miete - kostK; einK += miete - kostK; }
         if (m % 12 === 0) {
           wert = P * Math.pow(1 + o.wert / 100, m / 12);
           rows.push({ j: m / 12, k: wert - Math.max(0, schuld) + depK, m: depM, schuld: Math.max(0, schuld) });
           miete *= 1 + o.mst / 100;
         }
       }
-      return { rows, rate, kredit, frei, nk, zinsen };
+      return { rows, rate, kredit, frei, nk, zinsen, first, wert, schuld: Math.max(0, schuld), depK, depM, einK, einM };
     }
     function chart(rows) {
       const W = 560, H = 220, L = 66, R = 22, B = 24, top = Math.max(1, ...rows.map(r => Math.max(r.k, r.m)));
@@ -800,7 +802,16 @@
       const fak = o.miete > 0 ? o.preis / (o.miete * 12) : 0;
       $('k_sub').textContent = (diff >= 0 ? 'Als Käufer hast du am Ende mehr Vermögen' : 'Als Mieter, der die Differenz anlegt, hast du am Ende mehr Vermögen')
         + (be && diff >= 0 ? ', Kaufen liegt ab Jahr ' + be.j + ' vorn.' : '.') + ' Der Kaufpreis entspricht ' + fak.toFixed(1).replace('.', ',') + ' Jahreskaltmieten.';
-      $('k_tiles').innerHTML = tiles([['Vermögen Käufer', eur(end.k), diff >= 0], ['Vermögen Mieter', eur(end.m), diff < 0], ['Kreditrate im Monat', eur(r.rate)]]);
+      const f1 = r.first, row = (l, v, c) => '<div class="kb-r' + (c ? ' ' + c : '') + '"><span>' + l + '</span><b>' + v + '</b></div>';
+      $('k_tiles').innerHTML = '<div class="kb-m">Im ersten Monat zahlt der Käufer ' + eur(f1.rate + f1.inst) + ' (Rate ' + eur(f1.rate) + ' plus Instandhaltung ' + eur(f1.inst) + '), der Mieter ' + eur(f1.miete) + ' Miete. '
+        + (f1.diff > 0 ? 'Die Differenz von ' + eur(f1.diff) + ' legt der Mieter jeden Monat an.' : 'Die Differenz von ' + eur(-f1.diff) + ' legt der Käufer jeden Monat an.') + '</div>'
+        + '<div class="kb"><div class="kb-c' + (diff >= 0 ? ' win' : '') + '"><p class="kb-h">Käufer nach ' + o.jahre + ' Jahren</p>'
+        + row('Wert der Immobilie', eur(r.wert)) + row('minus Restschuld', r.schuld > 0.5 ? '− ' + eur(r.schuld) : '0 €')
+        + (r.depK > 0.5 ? row('plus angelegte Ersparnis', '+ ' + eur(r.depK)) : '') + row('Vermögen', eur(end.k), 'sum') + '</div>'
+        + '<div class="kb-c' + (diff < 0 ? ' win' : '') + '"><p class="kb-h">Mieter nach ' + o.jahre + ' Jahren</p>'
+        + row('Eigenkapital angelegt', eur(Math.max(0, o.ek))) + row('plus monatliche Ersparnis', '+ ' + eur(Math.max(0, r.einM - Math.max(0, o.ek))))
+        + row('plus Rendite darauf', '+ ' + eur(Math.max(0, r.depM - r.einM))) + row('Vermögen (Depot, vor Steuern)', eur(end.m), 'sum') + '</div></div>'
+        + '<p class="kb-n">Der Mieter besitzt keine Immobilie. Sein Vermögen entsteht, weil er das Eigenkapital nicht ins Haus steckt, sondern anlegt, und weil er jeden Monat weniger zahlt als der Käufer. Ohne dieses Anlegen hätte er am Ende nichts, dann gewinnt fast immer der Kauf.</p>';
       $('k_chart').innerHTML = chart(r.rows);
       let t = '<thead><tr><th>Nach</th><th>Käufer</th><th>Mieter</th></tr></thead><tbody>';
       r.rows.forEach(x => { if (x.j && (x.j % 5 === 0 || x.j === o.jahre)) t += '<tr' + (x.j === o.jahre ? ' class="on"' : '') + '><td>' + x.j + ' Jahren</td><td>' + eur(x.k) + '</td><td>' + eur(x.m) + '</td></tr>'; });
