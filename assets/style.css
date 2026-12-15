@@ -462,7 +462,7 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .toc-cta{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .toc-cta .cta{display:block;text-align:center;margin-top:6px;font-size:15px;padding:11px 14px}
 .toc-zl{display:block;margin-top:14px;font-size:14px!important;font-weight:650;color:var(--emd)!important}
-.rg .tbl td:first-child,.rg .tbl th:first-child{width:1%;white-space:nowrap;padding-right:24px}
+@media(min-width:761px){.rg .tbl:not(.t27) td:first-child,.rg .tbl:not(.t27) th:first-child{width:1%;white-space:nowrap;padding-right:24px}}
 /* Startseite: Kategorie-Überschrift klar von den Links trennen */
 .hc-h{padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .hc-h h3{color:var(--emd);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
