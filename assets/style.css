@@ -504,3 +504,27 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .text strong,.text b{color:var(--ink)}
 .text p,.text li{color:light-dark(#26332c,#c9d6cf)}
 .text .tldr-k,.text .toc-k,.text .meta,.text .rg-akt-k{color:var(--emd)}.text .meta{color:var(--mut)}
+/* Lexikon neu: Suche, Themen, Karten */
+.lexikon{max-width:none}
+.lx-tools{display:grid;gap:12px;margin:4px 0 14px}
+@media(min-width:900px){.lx-tools{grid-template-columns:minmax(280px,420px) 1fr;align-items:center}}
+.lx-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.lx-chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:650;padding:8px 14px;border-radius:999px;cursor:pointer}
+.lx-chip[aria-pressed=true]{background:light-dark(#0d3b2b,var(--ink));border-color:light-dark(#0d3b2b,var(--ink));color:light-dark(#fff,var(--bg))}
+.az{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:4px!important;padding:8px 0!important;top:0}
+@media(max-width:760px){.az{top:64px}}
+.az a{min-width:32px!important;flex:none;padding:5px 0!important;font-size:14px}
+.lx-n{margin:6px 0 0;font-size:13px;color:var(--mut)}
+.lx-none{padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--mut)}
+.lx-sec{margin-top:10px}
+.lx-l{font-size:22px!important;margin:22px 0 10px!important;display:flex;align-items:center;gap:12px}
+.lx-l::after{content:"";flex:1;height:1px;background:var(--line)}
+.lx{display:grid!important;gap:12px!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.lx-c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;scroll-margin-top:130px}
+.lx-c h3{margin:0 0 6px;font-size:17px;color:var(--emd)}
+.lx-c p{margin:0;font-size:15px;line-height:1.55;color:light-dark(#26332c,#c9d6cf)}
+.lx-c .lx-go{margin-top:10px!important;font-size:14px}
+.lx-c .lx-go a{color:var(--emd);font-weight:650;text-decoration:none}
+.lx-c:target{border-color:var(--em);box-shadow:0 0 0 2px var(--em) inset;background:var(--rs)}
+.lx-c[hidden],.lx-sec[hidden]{display:none!important}
+.az a{display:inline-flex!important;justify-content:center;align-items:center;min-width:34px!important;height:34px;padding:0 6px!important;text-align:center}
