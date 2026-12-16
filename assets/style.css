@@ -484,3 +484,23 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .kb-r.sum span{color:var(--ink);font-weight:700}
 .kb-n{font-size:14px;color:var(--mut);margin:12px 0 0}
 .kb-r span{min-width:0}.kb-c{min-width:0}@media(min-width:900px){.kb-r{font-size:14px}}
+/* Ratgeber-Übersicht: Themen klar getrennt */
+.rg-akt{margin:22px 0 26px;background:var(--rs);border:1px solid light-dark(#bfe6d2,#1d4a37);border-radius:16px;padding:16px 18px}
+.rg-akt-k{margin:0 0 6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--emd)}
+.rg-akt .list a{border-color:light-dark(#bfe6d2,#1d4a37)}
+.rgi{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))!important;gap:16px!important}
+.rgi .hc-h h2{margin:0;color:var(--emd);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
+.rgi .hc a{gap:2px}
+.rgi .hc a span{display:block!important;font-size:14px;color:var(--mut)}
+.rgi .hc a b{font-weight:650;font-size:16px}
+.rgi .hc a b::after{content:none}
+.rgi .hc a+a{border-top:1px solid var(--line);border-radius:0}
+@media(max-width:760px){.rgi .hc{padding:14px 14px 6px}.rgi .hc a b{font-size:15.5px}}
+/* Ratgeber-Artikel: Zwischenüberschriften hervorheben */
+.rg .text h2{border-left:4px solid var(--em);padding-left:12px;margin-top:2.2em}
+.rg .text h2 + p,.rg .text h2 + ul{margin-top:.6em}
+.rg .text .faq h2{border-left:0;padding-left:0}
+.rg .text p a,.rg .text li a{color:var(--emd);font-weight:600}
+.text strong,.text b{color:var(--ink)}
+.text p,.text li{color:light-dark(#26332c,#c9d6cf)}
+.text .tldr-k,.text .toc-k,.text .meta,.text .rg-akt-k{color:var(--emd)}.text .meta{color:var(--mut)}
