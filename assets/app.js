@@ -843,6 +843,16 @@
     inp.addEventListener('focus', run);
   }
 
+  // Grüne Füllung aller Schieberegler immer passend zum Wert
+  function fillAll() {
+    document.querySelectorAll('input[type=range]').forEach(r => {
+      const mn = +r.min || 0, mx = +r.max || 100, v = +r.value;
+      r.style.setProperty('--p', (mx > mn ? (v - mn) / (mx - mn) * 100 : 0) + '%');
+    });
+  }
+  document.addEventListener('input', () => requestAnimationFrame(fillAll));
+  document.addEventListener('change', () => requestAnimationFrame(fillAll));
+  fillAll(); setTimeout(fillAll, 300);
   if ($('ff')) initFruehstart();
   if ($('fn')) initBN();
   if ($('fkm')) initKM();

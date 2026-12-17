@@ -528,3 +528,8 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .lx-c:target{border-color:var(--em);box-shadow:0 0 0 2px var(--em) inset;background:var(--rs)}
 .lx-c[hidden],.lx-sec[hidden]{display:none!important}
 .az a{display:inline-flex!important;justify-content:center;align-items:center;min-width:34px!important;height:34px;padding:0 6px!important;text-align:center}
+/* Startseite: Abstände nach Änderungen */
+.hero-q{display:block!important;margin:0 0 4px!important;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--emd)!important}
+#zahlen h3{margin:0 0 6px;font-size:18px}
+#zahlen h3 + .zm-s{margin:0 0 14px}
+#zahlen .sec{margin-bottom:14px}
