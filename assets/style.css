@@ -533,3 +533,23 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 #zahlen h3{margin:0 0 6px;font-size:18px}
 #zahlen h3 + .zm-s{margin:0 0 14px}
 #zahlen .sec{margin-bottom:14px}
+/* Startseite: Rechner als klar klickbare Zeilen */
+.hc{gap:6px!important}
+.hc a{position:relative;display:grid!important;margin:0!important;padding:11px 40px 11px 14px!important;border-radius:12px!important;background:var(--soft);border:1px solid transparent;transition:background .15s,border-color .15s,transform .1s}
+.hc a::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2.2px solid var(--emd);border-top:2.2px solid var(--emd);transform:translateY(-50%) rotate(45deg)}
+.hc a:hover{background:var(--rs);border-color:var(--em)}
+.hc a:active{transform:scale(.98)}
+.hc a b::after{content:none!important}
+.hc a b{font-weight:650!important;font-size:15.5px!important}
+.hc a span{font-size:13.5px}
+.hc-h{margin-bottom:4px!important}
+@media(max-width:760px){
+.hcs:not(.rgi){grid-template-columns:1fr!important;gap:12px!important}
+.hc{padding:14px!important}
+.hc a span{display:block!important;color:var(--mut)}
+.hc-h h3{font-size:12.5px!important}
+.hc .ico{width:30px;height:30px}
+}
+.rgi .hc a{background:transparent;padding:10px 6px!important;border-radius:0!important}
+.rgi .hc a::after{content:none}
+.rgi .hc a:hover{background:var(--soft);border-color:transparent}
