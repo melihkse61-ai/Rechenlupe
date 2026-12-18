@@ -566,3 +566,15 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .hcs:not(.rgi) .hc a span{display:none!important}
 }
 .hc-h{align-items:center!important}.hc-h h3,.hc-h h2{margin:0!important;line-height:1.2}
+/* Handy-Startseite kürzer, Desktop unverändert */
+.m-only{display:none}
+@media(max-width:760px){
+.d-only{display:none!important}
+.m-only{display:block}
+.zm-d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.zm-c{padding:12px 14px}
+.zm-c b{font-size:22px}
+#zahlen .zm-s{display:none}
+.rg-home a:nth-child(3){display:none}
+}
+@media(min-width:1100px){#zahlen .cards{grid-template-columns:repeat(4,1fr)}}
