@@ -553,3 +553,15 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .rgi .hc a{background:transparent;padding:10px 6px!important;border-radius:0!important}
 .rgi .hc a::after{content:none}
 .rgi .hc a:hover{background:var(--soft);border-color:transparent}
+/* Handy: Rechnerliste kompakt, aber klar klickbar */
+@media(max-width:760px){
+.hcs:not(.rgi){grid-template-columns:1fr 1fr!important;gap:8px!important}
+.hcs:not(.rgi) .hc{padding:10px!important;gap:5px!important}
+.hcs:not(.rgi) .hc-h{padding-bottom:6px!important;margin-bottom:2px!important;gap:6px}
+.hcs:not(.rgi) .hc-h h3{font-size:11px!important;line-height:1.25}
+.hcs:not(.rgi) .hc .ico{width:24px;height:24px;padding:4px}
+.hcs:not(.rgi) .hc a{padding:9px 24px 9px 10px!important;border-radius:10px!important}
+.hcs:not(.rgi) .hc a::after{right:10px;width:6px;height:6px}
+.hcs:not(.rgi) .hc a b{font-size:14px!important;line-height:1.25;hyphens:manual;-webkit-hyphens:manual}
+.hcs:not(.rgi) .hc a span{display:none!important}
+}
