@@ -369,6 +369,33 @@
     calc();
   }
 
+  /* ---------- Goldrechner ---------- */
+  function initGold() {
+    const ids = ['g_gew', 'g_fein', 'g_preis', 'g_einh', 'g_abz'];
+    const save = remember('rechenlupe-gold', ids, null);
+    const g2 = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v);
+    const e2 = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+    function calc() {
+      const gew = Math.max(0, num('g_gew')), fein = (+$('g_fein').value || 585) / 1000;
+      let p = Math.max(0, num('g_preis')); if ($('g_einh').value === 'oz') p = p / 31.1034768;
+      const abz = Math.min(100, Math.max(0, num('g_abz'))) / 100;
+      const fg = gew * fein, wert = fg * p, ank = wert * (1 - abz);
+      $('g_big').textContent = eur(wert);
+      $('g_sub').textContent = gew > 0 ? 'Darin stecken ' + g2(fg) + ' g reines Gold. Beim Verkauf bekommst du realistisch etwa ' + eur(ank) + '.' : 'Trag das Gewicht deines Schmucks ein.';
+      $('g_tiles').innerHTML = tiles([['Feingold', g2(fg) + ' g'], ['Materialwert', eur(wert), true], ['Beim Händler ca.', eur(ank)]]);
+      $('g_kv').innerHTML = kv([
+        ['Goldpreis je Gramm Feingold', e2(p)],
+        ['Wert je Gramm deines Schmucks', e2(p * fein)],
+        ['Abschlag des Händlers', eur(wert - ank)]
+      ]);
+      bar('Goldwert', eur(wert));
+      save();
+    }
+    $('fg').addEventListener('input', calc);
+    $('fg').addEventListener('change', calc);
+    $('fg').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
 
 
   /* ---------- Baufinanzierung ---------- */
@@ -858,6 +885,7 @@
   if ($('fkm')) initKM();
   if ($('sx')) initSearch();
   if ($('fi')) initInflation();
+  if ($('fg')) initGold();
   if ($('fh')) initHaushalt();
   if ($('fb')) initBau();
   if ($('fz')) initZins();
