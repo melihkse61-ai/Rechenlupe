@@ -370,32 +370,53 @@
   }
 
   /* ---------- Goldrechner ---------- */
+  // Durchschnittlicher Goldpreis in Euro je Gramm Feingold, gerundet, je Kalenderjahr
+  const GOLD_JAHR = {2025:97.55,2024:70.96,2023:57.77,2022:55.01,2021:48.93,2020:49.83,2019:40.03,2018:34.56,2017:35.85,2016:36.33,2015:33.6,2014:30.64,2013:34.21,2012:41.73,2011:36.36,2010:29.77,2009:22.44,2008:19.07,2007:16.3,2006:15.46,2005:11.54,2004:10.58,2003:10.32,2002:10.58,2001:9.74,2000:9.74};
   function initGold() {
-    const ids = ['g_gew', 'g_preis', 'g_abz'];
-    const seg = { fein: '585' };
-    const save = remember('rechenlupe-gold2', ids, seg);
-    const INFO = { '333': '8 Karat, 33,3 % Gold', '375': '9 Karat, 37,5 % Gold', '585': '14 Karat, 58,5 % Gold. Der häufigste Schmuck in Deutschland.', '750': '18 Karat, 75 % Gold', '916': '22 Karat, 91,6 % Gold, zum Beispiel Krügerrand', '999': 'Reines Gold, zum Beispiel Barren' };
+    const ids = ['g_gew', 'g_anz', 'g_jahr', 'g_preis', 'g_abz'];
+    const seg = { art: 'schmuck', fein: '585', bar: '10' };
+    const save = remember('rechenlupe-gold3', ids, seg);
+    const INFO = { '333': '8 Karat, 33,3 % Gold', '375': '9 Karat, 37,5 % Gold', '585': '14 Karat, 58,5 % Gold. Der häufigste Schmuck in Deutschland.', '750': '18 Karat, 75 % Gold', '916': '22 Karat, 91,6 % Gold', '999': 'Reines Gold' };
     const g2 = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v);
     const e2 = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+    const p1 = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(v) + ' %';
+    // Beispieltabelle mit dem voreingestellten Richtwert füllen
+    const ref = num('g_preis') && parseFloat(String($('g_preis').defaultValue).replace(',', '.'));
+    if ($('g_bsp') && ref) {
+      const rows = [[10, '10 g Barren'], [20, '20 g Barren'], [31.1035, '1 Unze (31,1 g)'], [100, '100 g Barren']];
+      $('g_bsp').querySelector('tbody').innerHTML = rows.map(([g, t]) => '<tr><td>' + t + '</td>' + [2006, 2016, 2021].map(y => '<td>' + eur(g * GOLD_JAHR[y]) + '</td>').join('') + '<td><b>' + eur(g * ref) + '</b></td></tr>').join('');
+    }
     function calc() {
-      const gew = Math.max(0, num('g_gew')), fein = (+seg.fein || 585) / 1000;
+      const bar = seg.art === 'barren';
+      $('g_box_s').hidden = bar; $('g_box_b').hidden = !bar;
+      const fein = bar ? 1 : (+seg.fein || 585) / 1000;
+      const gew = bar ? (+seg.bar || 10) * Math.max(0, Math.round(num('g_anz'))) : Math.max(0, num('g_gew'));
       const p = Math.max(0, num('g_preis'));
       const abz = Math.min(100, Math.max(0, num('g_abz'))) / 100;
       const fg = gew * fein, wert = fg * p, ank = wert * (1 - abz);
-      $('g_finfo').textContent = seg.fein + ' = ' + (INFO[seg.fein] || '');
+      if (!bar) $('g_finfo').textContent = seg.fein + ' = ' + (INFO[seg.fein] || '');
       $('g_big').textContent = eur(wert);
-      $('g_sub').textContent = gew > 0 ? 'Das ist der Wert von ' + g2(fg) + ' g reinem Gold. Beim Verkauf bekommst du realistisch etwa ' + eur(ank) + '.' : 'Trag das Gewicht ein.';
-      $('g_tiles').innerHTML = tiles([['Reines Gold', g2(fg) + ' g'], ['Goldwert', eur(wert), true], ['Beim Händler ca.', eur(ank)]]);
+      $('g_sub').textContent = gew > 0 ? 'Das ist der Wert von ' + g2(fg) + ' g reinem Gold. Beim Verkauf bekommst du realistisch etwa ' + eur(ank) + '.' : (bar ? 'Trag die Anzahl ein.' : 'Trag das Gewicht ein.');
+      const j = +$('g_jahr').value, alt = GOLD_JAHR[j];
+      const t = [['Reines Gold', g2(fg) + ' g'], ['Goldwert heute', eur(wert), true]];
+      if (alt && fg > 0) {
+        const damals = fg * alt, n = Math.max(0.5, 2026.96 - (j + 0.5)), pa = (Math.pow(wert / damals, 1 / n) - 1) * 100, ch = (wert / damals - 1) * 100;
+        t.push(['Goldwert ' + j, eur(damals)]);
+        $('g_hist').textContent = (ch >= 0 ? 'Seit ' + j + ' ist der Goldwert um ' + p1(ch) + ' gestiegen, ' : 'Seit ' + j + ' ist der Goldwert um ' + p1(-ch) + ' gefallen, ') + 'im Schnitt ' + p1(pa) + ' pro Jahr. Damals kam beim Kauf noch der Aufschlag des Händlers dazu.';
+      } else { t.push(['Beim Händler ca.', eur(ank)]); $('g_hist').textContent = ''; }
+      $('g_tiles').innerHTML = tiles(t);
       $('g_kv').innerHTML = kv([
         ['Goldpreis je Gramm reines Gold', e2(p)],
         ['Wert je Gramm deines Stücks', e2(p * fein)],
-        ['Abschlag des Händlers', eur(wert - ank)]
+        ['Beim Händler ca.', eur(ank)]
       ]);
-      bar('Goldwert', eur(wert));
+      bar_('Goldwert', eur(wert));
       save();
     }
+    const bar_ = bar;
     bindSeg(seg, calc);
     $('fg').addEventListener('input', calc);
+    $('fg').addEventListener('change', calc);
     $('fg').addEventListener('submit', e => e.preventDefault());
     calc();
   }
