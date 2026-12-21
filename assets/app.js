@@ -4,12 +4,16 @@
   const $ = id => document.getElementById(id);
   const eur = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v));
   const pct = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(v) + ' %';
+  const PROZENT = /^(._(zins|rend|rend2|inf|kosten|kosten2|steuer|tilg|dyn|st|nk|inst|wert|mst|abz))$/;
   function num(id) {
     let s = $(id).value.trim().replace(/[\s€%]/g, '');
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
     else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
     const v = parseFloat(s);
-    return isFinite(v) ? v : 0;
+    if (!isFinite(v)) return 0;
+    // Unsinnige Eingaben begrenzen, damit kein NaN oder Unendlich erscheint
+    const max = PROZENT.test(id) ? 100 : /^(r_(alter|start|dauer)|a_(alter|start)|f_rente|n_alter|._jahre)$/.test(id) ? 120 : 1e10;
+    return Math.min(v, max);
   }
   const kv = rows => rows.map(([k, v]) => '<dt>' + k + '</dt><dd class="num">' + v + '</dd>').join('');
   const tiles = arr => '<div class="tiles">' + arr.map(([l, v, a]) => '<div class="tile' + (a ? ' on' : '') + '"><span>' + l + '</span><b class="num">' + v + '</b></div>').join('') + '</div>';
