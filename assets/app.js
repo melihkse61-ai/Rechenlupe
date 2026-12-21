@@ -534,7 +534,7 @@
   // Werte 2027: vorläufiges Durchschnittsentgelt, Beitragsbemessungsgrenze im Jahr, aktueller Rentenwert seit Juli 2026
   const RV27 = { de: 53452, bbg: 106200, rw: 42.52, jahr: 2027 };
   function rentenNetto(bruttoM, startJahr, kinder) {
-    const kv = Math.min(bruttoM, BN27.kvBBG) * (0.073 + 0.0145), pv = Math.min(bruttoM, BN27.kvBBG) * (kinder ? 0.036 : 0.042);
+    const kv = Math.min(bruttoM, BN27.kvBBG) * (0.073 + 0.0145), pv = Math.min(bruttoM, BN27.kvBBG) * (kinder ? 0.036 : 0.045);
     const anteil = Math.min(1, 0.84 + 0.005 * (startJahr - 2026));
     const steuer = tarif(Math.max(0, bruttoM * 12 * anteil - 102 - 36 - (kv + pv) * 12)) / 12;
     return { kvpv: kv + pv, steuer, netto: bruttoM - kv - pv - steuer };
@@ -798,14 +798,16 @@
   }
   function brutto(p) {
     const c = BN27, B = p.brutto, kl = p.kl, kinder = p.kinder, zus = p.zus;
-    const pvAN = (p.sachsen ? 0.023 : 0.018) + (kinder === 0 && p.ue23 !== false ? 0.006 : 0) - (kinder >= 2 ? 0.0025 * Math.min(kinder - 1, 4) : 0);
+    // Kinderlosenzuschlag: 0,9 % ab 2027. Die Vorsorgepauschale der Lohnsteuer rechnet mit dem Programmablaufplan 2026 noch mit 0,6 %.
+    const pvB = (p.sachsen ? 0.023 : 0.018) - (kinder >= 2 ? 0.0025 * Math.min(kinder - 1, 4) : 0), kl0 = kinder === 0 && p.ue23 !== false;
+    const pvAN = pvB + (kl0 ? 0.009 : 0), pvLSt = pvB + (kl0 ? 0.006 : 0);
     if (B <= 633) return { lst: 0, soli: 0, kist: 0, rv: 0, av: 0, kv: 0, pv: 0, sv: 0, steuer: 0, netto: B, zve: 0, vsp: 0, mini: true };
     const midi = B < 2000 && !p.azubi, sb = midi ? 2000 / (2000 - 633) * (B - 633) : B;
     const rv = Math.min(sb, c.rvBBG) * 0.093, av = Math.min(sb, c.rvBBG) * 0.013;
     const kv = Math.min(sb, c.kvBBG) * (0.073 + zus / 200), pv = Math.min(sb, c.kvBBG) * pvAN;
     const J = B * 12;
     const vRV = Math.min(J, c.vspRV) * 0.093;
-    const vKV = Math.min(J, c.vspKV) * (0.07 + zus / 200), vPV = Math.min(J, c.vspKV) * pvAN;
+    const vKV = Math.min(J, c.vspKV) * (0.07 + zus / 200), vPV = Math.min(J, c.vspKV) * pvLSt;
     const vAV = kl === 6 ? 0 : Math.min(J, c.vspRV) * 0.013;
     let kpa = vKV + vPV; if (kpa < 1900) kpa = Math.min(1900, kpa + vAV);
     const vsp = Math.ceil(vRV + kpa);
