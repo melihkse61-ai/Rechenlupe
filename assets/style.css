@@ -582,3 +582,9 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 @media(max-width:760px){h2[id],section[id]{scroll-margin-top:80px}}
 
 @media(max-width:760px){.text .tbl th,.text .tbl td{hyphens:auto;overflow-wrap:anywhere}}
+
+.plan{margin-top:28px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px}.plan h2{margin:0 0 6px;font-size:22px}.plan .hint{margin:0 0 10px}.plan-s{max-height:460px;overflow:auto}.plan .tbl{margin-top:0}.plan thead th{position:sticky;top:0;background:var(--card)}#b_plan tr.on td{background:var(--soft)}
+#fr>.seg{margin-bottom:4px}
+
+.plan{margin-top:28px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px 20px}.plan h2{margin:0 0 6px;font-size:22px}.plan .hint{margin:0 0 10px}.plan-s{max-height:460px;overflow:auto}.plan .tbl{margin-top:0}.plan thead th{position:sticky;top:0;background:var(--card)}#b_plan tr.on td{background:var(--soft)}
+#fr>.seg{margin-bottom:4px}

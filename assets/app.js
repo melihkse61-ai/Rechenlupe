@@ -12,7 +12,7 @@
     const v = parseFloat(s);
     if (!isFinite(v)) return 0;
     // Unsinnige Eingaben begrenzen, damit kein NaN oder Unendlich erscheint
-    const max = PROZENT.test(id) ? 100 : /^(r_(alter|start|dauer)|a_(alter|start)|f_rente|n_alter|._jahre)$/.test(id) ? 120 : 1e10;
+    const max = PROZENT.test(id) ? 100 : /^(r_(alter|start|dauer|ab)|a_(alter|start)|f_rente|n_alter|._jahre)$/.test(id) ? 120 : 1e10;
     return Math.min(v, max);
   }
   const kv = rows => rows.map(([k, v]) => '<dt>' + k + '</dt><dd class="num">' + v + '</dd>').join('');
@@ -428,33 +428,42 @@
   }
 
   /* ---------- Baufinanzierung ---------- */
+  function tilgungsplan(D, z, rate, sonder, maxJ) {
+    const plan = []; let R = D;
+    for (let y = 1; y <= maxJ && R > 0.005; y++) {
+      const j = { y, zins: 0, tilg: 0, monate: 0 };
+      for (let m = 0; m < 12 && R > 0.005; m++) {
+        const zi = R * z / 12, pay = Math.min(rate, R + zi);
+        R = R + zi - pay; j.zins += zi; j.tilg += pay - zi; j.monate++;
+      }
+      if (sonder > 0 && R > 0.005) { const x = Math.min(sonder, R); R -= x; j.tilg += x; }
+      if (R <= 0.005) R = 0;
+      j.rest = R; plan.push(j);
+    }
+    return plan;
+  }
   function initBau() {
-    const ids = ['b_preis', 'b_ek', 'b_zins', 'b_tilg', 'b_nk', 'b_bind'];
+    const ids = ['b_preis', 'b_ek', 'b_zins', 'b_tilg', 'b_nk', 'b_bind', 'b_sonder'];
     const save = remember('rechenlupe-bau', ids, null);
+    const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+    const dauer = p => { const mo = sum(p, 'monate'), j = Math.floor(mo / 12), r = mo % 12; return (j ? j + ' J.' : '') + (j && r ? ' ' : '') + (r ? r + ' Mon.' : ''); };
     function calc() {
       const v = id => Math.max(0, num(id));
-      const preis = v('b_preis'), ek = v('b_ek'), z = v('b_zins') / 100, t = v('b_tilg') / 100;
+      const preis = v('b_preis'), ek = v('b_ek'), z = v('b_zins') / 100, t = v('b_tilg') / 100, so = v('b_sonder');
       const nkP = v('b_nk') / 100, bind = Math.min(40, Math.max(1, Math.round(v('b_bind')) || 10));
       const nk = preis * nkP, D = Math.max(0, preis + nk - ek);
       const rate = D * (z + t) / 12;
-      let R = D, zinsB = 0, n = 0, zinsGes = 0;
-      const zm = z / 12;
-      while (R > 0.005 && n < 1200) {
-        const zi = R * zm; R = R + zi - rate; n++; zinsGes += zi;
-        if (n <= bind * 12) zinsB += zi;
-        if (n === bind * 12) var restB = Math.max(0, R);
-        if (rate <= zi) { n = 1200; break; }
-      }
-      if (restB === undefined) restB = 0;
-      const jahre = n >= 1200 ? null : n / 12;
+      const plan = tilgungsplan(D, z, rate, so, 100), fertig = D > 0 && plan.length > 0 && plan[plan.length - 1].rest === 0;
+      const B = plan.slice(0, bind), restB = B.length ? B[B.length - 1].rest : 0, zinsB = sum(B, 'zins');
+      const jahre = fertig ? sum(plan, 'monate') / 12 : null, zinsGes = sum(plan, 'zins');
       $('b_big').textContent = D > 0 ? eur(rate) : '0 €';
       const ekq = preis > 0 ? ek / preis * 100 : 0;
       $('b_sub').textContent = D <= 0 ? 'Dein Eigenkapital deckt Kaufpreis und Nebenkosten komplett.'
-        : t <= 0 ? 'Ohne Tilgung zahlst du nur Zinsen und wirst nie schuldenfrei.'
+        : t <= 0 && so <= 0 ? 'Ohne Tilgung zahlst du nur Zinsen und wirst nie schuldenfrei.'
         : ek < nk ? 'Achtung: Dein Eigenkapital deckt nicht einmal die Kaufnebenkosten. Viele Banken finanzieren das nur zu höheren Zinsen.'
         : 'Bei ' + eur(D) + ' Kredit. Schuldenfrei nach etwa ' + (jahre ? Math.ceil(jahre) : 'über 100') + ' Jahren, wenn der Zins gleich bleibt.';
-      $('b_tiles').innerHTML = tiles([['Kreditbetrag', eur(D)], ['Restschuld nach ' + bind + ' Jahren', eur(restB)], ['Schuldenfrei nach', jahre ? Math.ceil(jahre) + ' Jahren' : 'nie', true]]);
-      $('b_kv').innerHTML = kv([
+      $('b_tiles').innerHTML = tiles([['Kreditbetrag', eur(D)], ['Restschuld nach ' + bind + ' Jahren', eur(restB)], ['Schuldenfrei nach', D <= 0 ? 'sofort' : jahre ? Math.ceil(jahre) + ' Jahren' : 'nie', true]]);
+      const rows = [
         ['Kaufnebenkosten', eur(nk)],
         ['Gesamtkosten Kauf', eur(preis + nk)],
         ['Eigenkapitalquote (vom Kaufpreis)', pct(Math.round(ekq * 10) / 10)],
@@ -462,7 +471,16 @@
         ['Getilgt in der Zinsbindung', eur(D - restB)],
         ['Zinsen bis schuldenfrei (gleicher Zins)', jahre ? eur(zinsGes) : 'nicht berechenbar'],
         ['Jahresrate', eur(rate * 12)]
-      ]);
+      ];
+      if (so > 0 && fertig) {
+        const ohne = tilgungsplan(D, z, rate, 0, 100);
+        if (ohne.length && ohne[ohne.length - 1].rest === 0) rows.push(['Durch Sondertilgung gesparte Zinsen', eur(sum(ohne, 'zins') - zinsGes)], ['Laufzeit mit / ohne Sondertilgung', dauer(plan) + ' / ' + dauer(ohne)]);
+      }
+      $('b_kv').innerHTML = kv(rows);
+      const zeig = fertig ? plan : plan.slice(0, 50);
+      $('b_plan').innerHTML = D <= 0 ? '' : '<thead><tr><th>Jahr</th><th>Zinsen</th><th>Tilgung</th><th>Restschuld</th></tr></thead><tbody>'
+        + zeig.map(j => '<tr' + (j.y === bind ? ' class="on"' : '') + '><td>' + j.y + '</td><td class="num">' + eur(j.zins) + '</td><td class="num">' + eur(j.tilg) + '</td><td class="num"><b>' + eur(j.rest) + '</b></td></tr>').join('') + '</tbody>';
+      $('b_planh').textContent = D <= 0 ? '' : (B.length === bind && restB > 0 ? 'Grün markiert ist Jahr ' + bind + ', das Ende deiner Zinsbindung. Danach rechnen wir mit dem gleichen Zins weiter, in Wirklichkeit gilt dann ein neuer.' : 'Der Kredit ist innerhalb der Zinsbindung abbezahlt.') + (fertig ? '' : ' Gezeigt werden die ersten 50 Jahre.');
       bar('Monatsrate', eur(rate));
       save();
     }
@@ -513,36 +531,72 @@
 
 
   /* ---------- Rentenlücke ---------- */
+  // Werte 2027: vorläufiges Durchschnittsentgelt, Beitragsbemessungsgrenze im Jahr, aktueller Rentenwert seit Juli 2026
+  const RV27 = { de: 53452, bbg: 106200, rw: 42.52, jahr: 2027 };
+  function rentenNetto(bruttoM, startJahr, kinder) {
+    const kv = Math.min(bruttoM, BN27.kvBBG) * (0.073 + 0.0145), pv = Math.min(bruttoM, BN27.kvBBG) * (kinder ? 0.036 : 0.042);
+    const anteil = Math.min(1, 0.84 + 0.005 * (startJahr - 2026));
+    const steuer = tarif(Math.max(0, bruttoM * 12 * anteil - 102 - 36 - (kv + pv) * 12)) / 12;
+    return { kvpv: kv + pv, steuer, netto: bruttoM - kv - pv - steuer };
+  }
+  function rentenSchaetzung(brutto, ab, alter, start, kinder) {
+    const jahre = Math.max(0, start - ab), epJ = Math.min(brutto * 12, RV27.bbg) / RV27.de, ep = epJ * jahre;
+    const zf = start < 67 ? 1 - 0.036 * Math.min(4, 67 - start) : 1 + 0.06 * (start - 67);
+    const br = ep * RV27.rw * zf, n = rentenNetto(br, RV27.jahr + Math.max(0, start - alter), kinder);
+    return { jahre, epJ, ep, zf, brutto: br, kvpv: n.kvpv, steuer: n.steuer, netto: n.netto };
+  }
   function initRente() {
-    const ids = ['r_netto', 'r_rente', 'r_quote', 'r_alter', 'r_start', 'r_dauer', 'r_rend', 'r_rend2', 'r_inf'];
-    const save = remember('rechenlupe-rente', ids, null);
+    const ids = ['r_brutto', 'r_ab', 'r_netto', 'r_rente', 'r_quote', 'r_alter', 'r_start', 'r_dauer', 'r_rend', 'r_rend2', 'r_inf', 'r_vorh'];
+    const seg = { weg: 'schaetzen', kind: 'ja' };
+    // ältere geteilte Links enthalten nur die selbst eingetragene Rente
+    try { const q = new URLSearchParams(window.__rl || ''); if (q.has('r_rente') && !q.has('s_weg')) seg.weg = 'kenne'; } catch (e) { /* egal */ }
+    const alt = seg.weg === 'kenne';
+    const save = remember('rechenlupe-rente2', ids, seg);
+    if (alt) seg.weg = 'kenne';
+    const p1 = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(v);
     function calc() {
       const v = id => Math.max(0, num(id));
-      const netto = v('r_netto'), rente = v('r_rente'), quote = v('r_quote') / 100;
+      const est = seg.weg !== 'kenne';
+      $('r_box_e').hidden = !est; $('r_box_k').hidden = est;
       const alter = Math.round(v('r_alter')), start = Math.round(v('r_start')) || 67, ende = Math.round(v('r_dauer')) || 90;
+      const S0 = est ? rentenSchaetzung(v('r_brutto'), Math.round(v('r_ab')), alter, start, seg.kind === 'ja') : null;
+      const netto = v('r_netto'), rente = est ? S0.netto : v('r_rente'), quote = v('r_quote') / 100;
       const r = v('r_rend') / 100, r2 = v('r_rend2') / 100, inf = v('r_inf') / 100;
       const n = Math.max(0, start - alter), D = Math.max(1, ende - start);
       const bedarf = netto * quote, L = Math.max(0, bedarf - rente);
       const Ln = L * Math.pow(1 + inf, n);
       const rr = (1 + r2) / (1 + inf) - 1;
-      const K = rr === 0 ? Ln * 12 * D : Ln * 12 * (1 - Math.pow(1 + rr, -D)) / rr * (1 + rr);
+      const K = Math.abs(rr) < 1e-9 ? Ln * 12 * D : Ln * 12 * (1 - Math.pow(1 + rr, -D)) / rr * (1 + rr);
+      const vorh = v('r_vorh') * Math.pow(1 + r, n), offen = Math.max(0, K - vorh);
       const g = Math.pow(1 + r, 1 / 12) - 1, m = n * 12;
-      const S = m <= 0 ? null : (g === 0 ? K / m : K / ((Math.pow(1 + g, m) - 1) / g * (1 + g)));
+      const S = m <= 0 ? null : (g === 0 ? offen / m : offen / ((Math.pow(1 + g, m) - 1) / g * (1 + g)));
       $('r_big').textContent = eur(L) + (L > 0 ? ' im Monat' : '');
       $('r_sub').textContent = L <= 0 ? 'Deine voraussichtliche Rente deckt deinen Bedarf. Es entsteht keine Lücke.'
         : n <= 0 ? 'Du bist schon im Rentenalter oder darüber. Für eine Sparrate ist keine Zeit mehr, das nötige Kapital siehst du unten.'
+        : offen <= 0 ? 'In heutigem Geld. Dein Erspartes reicht nach dieser Rechnung aus, um sie zu schließen.'
         : 'In heutigem Geld. Um sie zu schließen, solltest du ab jetzt etwa ' + eur(S) + ' im Monat sparen.';
-      $('r_tiles').innerHTML = tiles([['Bedarf im Alter', eur(bedarf)], ['Benötigtes Kapital', eur(K)], ['Sparrate pro Monat', S === null ? 'zu spät' : eur(S), true]]);
-      $('r_kv').innerHTML = kv([
+      $('r_hint').textContent = !est ? '' : start < 63 ? 'Eine gesetzliche Altersrente gibt es in der Regel frühestens mit 63. Bis dahin müsstest du dich komplett selbst finanzieren, das ist hier nicht eingerechnet.'
+        : start < 67 ? 'Rente vor 67: Wir ziehen ' + p1((1 - S0.zf) * 100) + ' % Abschlag ab. Mit 45 Versicherungsjahren geht es ab 65 ohne Abschlag.' : '';
+      $('r_tiles').innerHTML = tiles([['Bedarf im Alter', eur(bedarf)], [est ? 'Geschätzte Rente (netto)' : 'Deine Rente', eur(rente)], ['Sparrate pro Monat', S === null ? 'zu spät' : eur(S), true]]);
+      $('r_kv').innerHTML = kv((est ? [
+        ['Entgeltpunkte pro Jahr', new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(S0.epJ)],
+        ['Entgeltpunkte in ' + S0.jahre + ' Jahren', p1(S0.ep)],
+        ['Bruttorente in heutigem Geld', eur(S0.brutto)],
+        ['− Kranken- und Pflegeversicherung', eur(S0.kvpv)],
+        ['− Steuern (grob, Alleinstehend)', eur(S0.steuer)],
+        ['Nettorente in heutigem Geld', eur(S0.netto)]
+      ] : []).concat([
         ['Lücke bei Rentenbeginn (in künftigem Geld)', eur(Ln) + ' / Monat'],
         ['Jahre bis zur Rente', n + ' Jahre'],
         ['Rentenbezug', D + ' Jahre'],
-        ['Benötigtes Kapital zum Rentenbeginn', eur(K)],
+        ['Benötigtes Kapital zum Rentenbeginn', eur(K)]
+      ], v('r_vorh') > 0 ? [['Davon aus deinem Ersparten', eur(Math.min(K, vorh))]] : [], [
         ['Selbst eingezahlt bei dieser Sparrate', S === null ? 'nicht berechenbar' : eur(S * m)]
-      ]);
+      ]));
       bar(L > 0 ? 'Rentenlücke' : 'Keine Lücke', L > 0 ? eur(L) : '0 €');
       save();
     }
+    bindSeg(seg, calc);
     $('fr').addEventListener('input', calc);
     $('fr').addEventListener('submit', e => e.preventDefault());
     calc();
@@ -919,7 +973,7 @@
   if ($('fb')) initBau();
   if ($('fz')) initZins();
   if ($('fr')) initRente();
-  const NOFMT = ['f_jahr', 'n_alter', 'k_jahre'];
+  const NOFMT = ['r_ab', 'f_jahr', 'n_alter', 'k_jahre'];
   const fmt = inp => { if (NOFMT.indexOf(inp.id) > -1) { inp.value = String(Math.round(num(inp.id)) || ''); return; } const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
   if ($('fk')) initKosten();
