@@ -391,7 +391,9 @@
       $('g_box_s').hidden = bar; $('g_box_b').hidden = !bar;
       const fein = bar ? 1 : (+seg.fein || 585) / 1000;
       const gew = bar ? (+seg.bar || 10) * Math.max(0, Math.round(num('g_anz'))) : Math.max(0, num('g_gew'));
-      const p = Math.max(0, num('g_preis'));
+      // Ab 1.000 € ist es sicher der Kurs je Feinunze, dann selbst umrechnen
+      const roh = Math.max(0, num('g_preis')), unze = roh >= 1000, p = unze ? roh / 31.1034768 : roh;
+      $('g_pinfo').textContent = unze ? 'Als Preis je Feinunze erkannt, das sind ' + e2(p) + ' je Gramm.' : '';
       const abz = Math.min(100, Math.max(0, num('g_abz'))) / 100;
       const fg = gew * fein, wert = fg * p, ank = wert * (1 - abz);
       if (!bar) $('g_finfo').textContent = seg.fein + ' = ' + (INFO[seg.fein] || '');

@@ -78,7 +78,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .faq{margin-top:36px;display:grid;gap:10px;max-width:820px}
 .faq h2{font-size:28px;margin-bottom:6px}
 .faq details{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 16px}
-.faq summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center}
+.faq summary{cursor:pointer;font-weight:700;min-height:48px;padding:10px 0;display:flex;align-items:center}
 .faq details p{margin:0 0 14px}
 .text{max-width:760px}
 .text h1{font-size:clamp(30px,4.5vw,44px);margin-bottom:18px}
@@ -462,7 +462,7 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 .toc-cta{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .toc-cta .cta{display:block;text-align:center;margin-top:6px;font-size:15px;padding:11px 14px}
 .toc-zl{display:block;margin-top:14px;font-size:14px!important;font-weight:650;color:var(--emd)!important}
-@media(min-width:761px){.rg .tbl:not(.t27) td:first-child,.rg .tbl:not(.t27) th:first-child{width:1%;white-space:nowrap;padding-right:24px}}
+@media(min-width:761px){.rg .text .tbl:not(.t27),.rg .text.text .tbl:not(.t27){table-layout:auto}.rg .text .tbl:not(.t27) td:first-child,.rg .text .tbl:not(.t27) th:first-child,.rg .text.text .tbl:not(.t27) td:first-child{width:auto;padding-right:24px}}
 /* Startseite: Kategorie-Überschrift klar von den Links trennen */
 .hc-h{padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
 .hc-h h3{color:var(--emd);font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
@@ -580,3 +580,5 @@ footer{background:#0b2a1f!important;color:#e8f5ee!important}footer a{color:#e8f5
 @media(min-width:1100px){#zahlen .cards{grid-template-columns:repeat(4,1fr)}}
 .rbsp{margin-top:28px}.rbsp ol{padding-left:22px;display:grid;gap:8px}
 @media(max-width:760px){h2[id],section[id]{scroll-margin-top:80px}}
+
+@media(max-width:760px){.text .tbl th,.text .tbl td{hyphens:auto;overflow-wrap:anywhere}}
