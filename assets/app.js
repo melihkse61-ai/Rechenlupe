@@ -17,6 +17,17 @@
   }
   const kv = rows => rows.map(([k, v]) => '<dt>' + k + '</dt><dd class="num">' + v + '</dd>').join('');
   const tiles = arr => '<div class="tiles">' + arr.map(([l, v, a]) => '<div class="tile' + (a ? ' on' : '') + '"><span>' + l + '</span><b class="num">' + v + '</b></div>').join('') + '</div>';
+  // Balkenvergleich: gleiche Grundlinie, damit man Längen direkt vergleichen kann. Zeile: [Text, Wert, Farbe, Anzeige, fehlender Teil bis]
+  const bild = rows => {
+    const mx = Math.max(1, ...rows.map(q => Math.max(q[1], q[4] || 0))), w = v => (Math.max(0, v) / mx * 100).toFixed(2);
+    return '<div class="bld">' + rows.map(([l, v, c, t, bis]) => '<div class="bld-r"><span>' + l + '</span><b class="num">' + (t || eur(v)) + '</b><div class="bld-t"><i class="b-' + c + '" style="width:' + w(v) + '%"></i>'
+      + (bis > v ? '<i class="b-x" style="width:' + w(bis - v) + '%">' + (bis - v > mx * 0.24 ? '<em>' + eur(bis - v) + ' fehlen</em>' : '') + '</i>' : '') + '</div></div>').join('') + '</div>';
+  };
+  // Ein Ganzes und seine Teile: [Text, Wert, Farbe]
+  const stapel = (teile, summe) => {
+    const t = teile.filter(q => q[1] > 0), g = Math.max(1, t.reduce((a, q) => a + q[1], 0));
+    return '<div class="stp"><div class="stp-b">' + t.map(q => '<i class="b-' + q[2] + '" style="width:' + (q[1] / g * 100).toFixed(2) + '%"></i>').join('') + '</div><ul>' + teile.map(q => '<li><i class="b-' + q[2] + '"></i><span>' + q[0] + '</span><b class="num">' + eur(q[1]) + '</b></li>').join('') + (summe ? '<li class="sum"><span>' + summe[0] + '</span><b class="num">' + eur(summe[1]) + '</b></li>' : '') + '</ul></div>';
+  };
   function bar(label, value) { $('mb_l').textContent = label; $('mb_v').textContent = value; }
 
   /* Eingaben im Browser merken */
@@ -95,12 +106,13 @@
         : 'Anlegen lohnt sich erst ab einer Rendite von ' + pct(be) + ' pro Jahr nach Kosten.';
       const mx = Math.max(1, r.A.D, r.B.D, r.A.V, r.B.V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('s_bars').innerHTML = tiles([['Gesparte Kreditzinsen', eur(r.B.zinsen - r.A.zinsen), win], ['Erträge der Anlage nach Steuern', eur(r.B.V - r.B.C), !win], ['Restschuld am Ende mit Sondertilgung', eur(r.A.D)]]);
+      $('s_bars').innerHTML = bild([['Sondertilgung: gesparte Zinsen', Math.max(0, r.B.zinsen - r.A.zinsen), win ? 'e' : 'l'], ['Anlegen: Ertrag nach Steuern', Math.max(0, r.B.V - r.B.C), win ? 'l' : 'e']]);
       const total = p.modus === 'jahr' ? p.sonder * Math.ceil(Math.round(p.jahre * 12) / 12) : p.sonder;
       $('s_kv').innerHTML = kv([
         ['Eingesetzter Betrag insgesamt', eur(total)],
         ['Gesparte Kreditzinsen', eur(r.B.zinsen - r.A.zinsen)],
         ['Erträge der Anlage nach Steuern', eur(r.B.V - r.B.C)],
+        ['Restschuld am Ende mit Sondertilgung', eur(r.A.D)],
         ['Vermögen minus Schulden mit Sondertilgung', eur(r.A.net)],
         ['Vermögen minus Schulden mit Anlegen', eur(r.B.net)]
       ]);
@@ -278,7 +290,7 @@
       $('a_warn').innerHTML = w.map(x => '<div>' + x + '</div>').join('');
       const mx = Math.max(1, V);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('a_bars').innerHTML = tiles([['Deine Beiträge', eur(C)], ['Zulagen vom Staat', eur(Z), true], ['Depot mit ' + start, eur(V)]]);
+      $('a_bars').innerHTML = V >= C + Z ? stapel([['Deine Beiträge', C, 'd'], ['Zulagen vom Staat', Z, 'g'], ['Erträge (geschätzt)', V - C - Z, 'e']], ['Depot mit ' + start + ' Jahren', V]) : bild([['Eingezahlt mit Zulagen', C + Z, 'l'], ['Depot mit ' + start + ' Jahren', V, 'e']]);
       $('a_kv').innerHTML = kv([
         ['Grundzulage pro Jahr', eur(gz)],
         ['Kinderzulage pro Jahr', eur(kz)],
@@ -293,7 +305,7 @@
       const avdN = V * (1 - st), etfN = E - Math.max(0, E - C) * 0.7 * 0.26375, d = avdN - etfN;
       $('a_cmp_sub').textContent = C <= 0 ? '' : (d >= 0 ? 'Nach Steuern liegt das Altersvorsorgedepot um ' + eur(d) + ' vorn. Dafür ist das Geld bis zur Rente gebunden, das normale Depot bleibt jederzeit verfügbar.'
         : 'Nach Steuern liegt das normale Depot um ' + eur(-d) + ' vorn und bleibt dazu jederzeit verfügbar.');
-      $('a_cmp').innerHTML = tiles([['Altersvorsorgedepot nach Steuern', eur(avdN), d >= 0], ['Normaler ETF-Sparplan nach Steuern', eur(etfN), d < 0]]);
+      $('a_cmp').innerHTML = bild([['Altersvorsorgedepot nach Steuern', avdN, d >= 0 ? 'e' : 'l'], ['Normaler ETF-Sparplan nach Steuern', etfN, d < 0 ? 'e' : 'l']]);
       bar('Zulage pro Jahr', eur(zJahr));
       save();
     }
@@ -360,11 +372,12 @@
       $('i_verdict').textContent = 'Was im Jahr ' + j + ' noch ' + geld(B) + ' gekostet hat, kostet heute im Schnitt';
       $('i_big').textContent = geld(heute);
       $('i_sub').textContent = 'Die Preise sind seitdem um ' + pct((q - 1) * 100) + ' gestiegen. Hast du ' + geld(B) + ' seit dem Jahr ' + j + ' ohne Zinsen liegen lassen, kaufst du damit heute nur noch so viel wie damals mit ' + geld(rest) + '.';
-      $('i_bars').innerHTML = tiles([['Betrag im Jahr ' + j, geld(B)], ['Dasselbe kostet heute', geld(heute), true], ['Kaufkraft, wenn es nur herumlag', geld(rest)]]);
+      $('i_bars').innerHTML = bild([['So viel hat es ' + j + ' gekostet', B, 'l', geld(B)], ['So viel kostet es heute', heute, 'e', geld(heute)]]);
       $('i_kv').innerHTML = kv([
         ['Durchschnittliche Inflation pro Jahr', pct((Math.pow(q, 1 / Math.max(1, n)) - 1) * 100)],
         ['Preisindex ' + j, String(VPI[j].toFixed(1)).replace('.', ',')],
         ['Preisindex ' + VPI_HEUTE.text, String(VPI_HEUTE.wert.toFixed(1)).replace('.', ',')],
+        ['Kaufkraft, wenn das Geld nur herumlag', geld(rest)],
         ['Kaufkraftverlust ohne Zinsen', pct((1 - 1 / q) * 100)]
       ]);
       $('i_dm').hidden = +j > 2001;
@@ -383,7 +396,7 @@
       $('i_sub').textContent = loss >= 0
         ? 'Du verlierst ' + eur(loss) + ' Kaufkraft, das sind ' + pct(loss / Math.max(1, B) * 100) + '.' + (tag >= 0.01 ? ' Im ersten Jahr sind das im Schnitt ' + e2(tag) + ' pro Tag.' : '')
         : 'Deine Zinsen schlagen die Inflation: Du gewinnst ' + eur(-loss) + ' an Kaufkraft.';
-      $('i_bars').innerHTML = tiles([['Heute', eur(B)], ['Kaufkraft in ' + J + (J === 1 ? ' Jahr' : ' Jahren'), eur(real), true], ['Nötig, um die Kaufkraft zu halten', eur(need)]]);
+      $('i_bars').innerHTML = bild([['Heute', B, 'l'], ['In ' + J + (J === 1 ? ' Jahr' : ' Jahren'), real, 'e', '', B]]);
       $('i_kv').innerHTML = kv([
         ['Kontostand nach ' + J + (J === 1 ? ' Jahr' : ' Jahren'), eur(nominal)],
         ['Betrag, der nötig wäre, um die Kaufkraft zu halten', eur(need)],
@@ -431,14 +444,15 @@
       $('g_big').textContent = eur(wert);
       $('g_sub').textContent = gew > 0 ? 'Das ist der Wert von ' + g2(fg) + ' g reinem Gold. Beim Verkauf bekommst du realistisch etwa ' + eur(ank) + '.' : (bar ? 'Trag die Anzahl ein.' : 'Trag das Gewicht ein.');
       const j = +$('g_jahr').value, alt = GOLD_JAHR[j];
-      const t = [['Reines Gold', g2(fg) + ' g'], ['Goldwert heute', eur(wert), true]];
+      let t = [['Goldwert heute', wert, 'o'], ['Beim Händler etwa', ank, 'l']];
       if (alt && fg > 0) {
         const damals = fg * alt, n = Math.max(0.5, 2026.96 - (j + 0.5)), pa = (Math.pow(wert / damals, 1 / n) - 1) * 100, ch = (wert / damals - 1) * 100;
-        t.push(['Goldwert ' + j, eur(damals)]);
+        t = [['Wert im Jahr ' + j, damals, 'l'], ['Wert heute', wert, 'o']];
         $('g_hist').textContent = (ch >= 0 ? 'Seit ' + j + ' ist der Goldwert um ' + p1(ch) + ' gestiegen, ' : 'Seit ' + j + ' ist der Goldwert um ' + p1(-ch) + ' gefallen, ') + 'im Schnitt ' + p1(pa) + ' pro Jahr. Damals kam beim Kauf noch der Aufschlag des Händlers dazu.';
-      } else { t.push(['Beim Händler ca.', eur(ank)]); $('g_hist').textContent = ''; }
-      $('g_tiles').innerHTML = tiles(t);
+      } else $('g_hist').textContent = '';
+      $('g_tiles').innerHTML = bild(t);
       $('g_kv').innerHTML = kv([
+        ['Reines Gold', g2(fg) + ' g'],
         ['Goldpreis je Gramm reines Gold', e2(p)],
         ['Wert je Gramm deines Stücks', e2(p * fein)],
         ['Beim Händler ca.', eur(ank)]
@@ -489,7 +503,7 @@
         : t <= 0 && so <= 0 ? 'Ohne Tilgung zahlst du nur Zinsen und wirst nie schuldenfrei.'
         : ek < nk ? 'Achtung: Dein Eigenkapital deckt nicht einmal die Kaufnebenkosten. Viele Banken finanzieren das nur zu höheren Zinsen.'
         : 'Bei ' + eur(D) + ' Kredit. Schuldenfrei nach etwa ' + (jahre ? Math.ceil(jahre) : 'über 100') + ' Jahren, wenn der Zins gleich bleibt.';
-      $('b_tiles').innerHTML = tiles([['Kreditbetrag', eur(D)], ['Restschuld nach ' + bind + ' Jahren', eur(restB)], ['Schuldenfrei nach', D <= 0 ? 'sofort' : jahre ? Math.ceil(jahre) + ' Jahren' : 'nie', true]]);
+      $('b_tiles').innerHTML = D <= 0 ? '' : stapel([['Zinsen für die Bank (erster Monat)', D * z / 12, 'g'], ['Tilgung, damit zahlst du ab', Math.max(0, rate - D * z / 12), 'e']], ['Deine Rate', rate]) + bild([['Schulden heute', D, 'd'], ['Schulden nach ' + bind + ' Jahren', restB, 'd']]);
       const rows = [
         ['Kaufnebenkosten', eur(nk)],
         ['Gesamtkosten Kauf', eur(preis + nk)],
@@ -541,13 +555,13 @@
       $('z_j').textContent = n;
       $('z_big').textContent = eur(V);
       $('z_sub').textContent = C > 0 ? 'Davon ' + eur(zinsen) + ' Zinsen, ' + eur(zz) + ' davon allein durch den Zinseszins.' : 'Trag ein Startkapital oder eine Sparrate ein.';
-      $('z_tiles').innerHTML = tiles([['Eingezahlt', eur(C)], ['Zinsen gesamt', eur(zinsen), true], ['Verdopplung nach', dbl ? (Math.round(dbl * 10) / 10).toLocaleString('de-DE') + ' Jahren' : 'nie']]);
+      $('z_tiles').innerHTML = stapel([['Selbst eingezahlt', C, 'd'], ['Zinsen', Math.max(0, zinsen - zz), 'l'], ['Zinsen auf Zinsen', zz, 'e']]);
       const MS = [5, 10, 15, 20, 25, 30].filter(y => y <= Math.max(n, 30));
       if (MS.indexOf(n) < 0) MS.push(n);
       MS.sort((a, b) => a - b);
       $('z_ms').innerHTML = '<thead><tr><th>Nach</th><th>Eingezahlt</th><th>Kapital</th></tr></thead><tbody>'
         + MS.map(y => { const q = sim(K, r, y, rate); return '<tr' + (y === n ? ' class="on"' : '') + '><td>' + y + ' Jahren</td><td class="num">' + eur(q.C) + '</td><td class="num"><b>' + eur(q.V) + '</b></td></tr>'; }).join('') + '</tbody>';
-      $('z_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Zinsen bei einfacher Verzinsung', eur(einfach)], ['Zinsen auf Zinsen', eur(zz)], ['Zinsen gesamt', eur(zinsen)], ['Endkapital', eur(V)]]);
+      $('z_kv').innerHTML = kv([['Eingezahlt', eur(C)], ['Zinsen bei einfacher Verzinsung', eur(einfach)], ['Zinsen auf Zinsen', eur(zz)], ['Zinsen gesamt', eur(zinsen)], ['Endkapital', eur(V)], ['Geld verdoppelt sich nach', dbl ? (Math.round(dbl * 10) / 10).toLocaleString('de-DE') + ' Jahren' : 'nie']]);
       bar('Endkapital', eur(V));
       save();
     }
@@ -604,7 +618,7 @@
         : 'In heutigem Geld. Um sie zu schließen, solltest du ab jetzt etwa ' + eur(S) + ' im Monat sparen.';
       $('r_hint').textContent = !est ? '' : start < 63 ? 'Eine gesetzliche Altersrente gibt es in der Regel frühestens mit 63. Bis dahin müsstest du dich komplett selbst finanzieren, das ist hier nicht eingerechnet.'
         : start < 67 ? 'Rente vor 67: Wir ziehen ' + p1((1 - S0.zf) * 100) + ' % Abschlag ab. Mit 45 Versicherungsjahren geht es ab 65 ohne Abschlag.' : '';
-      $('r_tiles').innerHTML = tiles([['Bedarf im Alter', eur(bedarf)], [est ? 'Geschätzte Rente (netto)' : 'Deine Rente', eur(rente)], ['Sparrate pro Monat', S === null ? 'zu spät' : eur(S), true]]);
+      $('r_tiles').innerHTML = bild([['Das brauchst du im Monat', bedarf, 'l'], [est ? 'Das bekommst du etwa (netto)' : 'Das bekommst du', rente, 'e', '', bedarf]]);
       $('r_kv').innerHTML = kv((est ? [
         ['Entgeltpunkte pro Jahr', new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(S0.epJ)],
         ['Entgeltpunkte in ' + S0.jahre + ' Jahren', p1(S0.ep)],
@@ -647,11 +661,12 @@
         : q >= 20 ? 'Das sind ' + pct(q) + ' deines Einkommens. Sehr gut, damit erreichst du die Faustregel von 20 %.'
         : q >= 10 ? 'Das sind ' + pct(q) + ' deines Einkommens. Ein guter Wert, als Faustregel gelten 20 %.'
         : 'Das sind ' + pct(q) + ' deines Einkommens. Als Faustregel gelten 20 %, aber jeder gesparte Betrag zählt.';
-      $('h_tiles').innerHTML = tiles([['Feste Kosten', eur(fix)], ['Leben und Freizeit', eur(leb + frei)], ['Übrig pro Jahr', eur(rest * 12), true]]);
+      $('h_tiles').innerHTML = rest >= 0 ? stapel([['Feste Kosten', fix, 'd'], ['Lebensmittel', leb, 'g'], ['Freizeit und Sonstiges', frei, 'l'], ['Bleibt übrig', rest, 'e']]) : bild([['Einnahmen', ein, 'e', '', aus], ['Ausgaben', aus, 'd']]);
       const p = x => ein > 0 ? pct(x / ein * 100) : '0 %';
       $('h_kv').innerHTML = kv([
         ['Einnahmen gesamt', eur(ein)],
         ['Ausgaben gesamt', eur(aus)],
+        [rest >= 0 ? 'Übrig im Jahr' : 'Fehlt im Jahr', eur(Math.abs(rest) * 12)],
         ['Grundbedarf (Ziel etwa 50 %)', p(fix + leb)],
         ['Wünsche und Freizeit (Ziel etwa 30 %)', p(frei)],
         ['Sparen (Ziel etwa 20 %)', p(Math.max(0, rest))],
@@ -687,7 +702,7 @@
       $('f_sub').textContent = 'Mit 18 Jahren sind es schon rund ' + eur(mit.v18) + '. Der Staat zahlt dafür insgesamt ' + eur(staat * 144) + (el ? ', ihr legt ' + eur(mit.C) + ' dazu.' : '.');
       const mx = Math.max(1, mit.vR, nur.vR);
       const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('f_bars').innerHTML = tiles([['Vom Staat', eur(staat * 144)], ['Mit 18 Jahren', eur(mit.v18)], ['Mit ' + rente + ' Jahren', eur(mit.vR), true]]);
+      $('f_bars').innerHTML = bild([['Eingezahlt bis 18', staat * 144 + mit.C, 'd'], ['Depot mit 18 Jahren', mit.v18, 'g'], ['Depot mit ' + rente + ' Jahren', mit.vR, 'e']]);
       $('f_kv').innerHTML = kv([
         ['Zahlung vom Staat insgesamt', eur(staat * 144)],
         ['Eure Zuzahlung insgesamt', eur(mit.C)],
@@ -706,10 +721,10 @@
 
   /* ---------- Regler zu ausgewählten Feldern ---------- */
   const SLIDERS = {
-    p_rate: [25, 2000, 25], p_jahre: [1, 50, 1], p_rend: [0, 12, 0.5],
+    p_start: [0, 100000, 500], p_rate: [25, 2000, 25], p_jahre: [1, 50, 1], p_rend: [0, 12, 0.5],
     b_zins: [0.5, 8, 0.1], k_zins: [0.5, 8, 0.1], k_tilg: [1, 6, 0.5], k_jahre: [5, 40, 1], k_miete: [300, 4000, 50], b_tilg: [1, 6, 0.5], b_bind: [5, 30, 1],
     a_beitrag: [10, 500, 5], a_rend: [0, 12, 0.5],
-    s_zins: [0.5, 8, 0.1], s_rend: [0, 12, 0.5], s_jahre: [1, 30, 1],
+    s_schuld: [10000, 800000, 5000], s_rate: [100, 5000, 50], s_zins: [0.5, 8, 0.1], s_rend: [0, 12, 0.5], s_jahre: [1, 30, 1],
     i_jahre: [1, 50, 1], i_inf: [0, 10, 0.1],
     k_jahre: [1, 50, 1], k_rend: [0, 12, 0.5],
     f_rend: [0, 12, 0.5],
@@ -767,15 +782,59 @@
     });
   }
 
+  /* ---------- Ergebnis als Kassenbon (Bild entsteht nur im Browser) ---------- */
+  function bonBild() {
+    const t = q => { const e = document.querySelector(q); return e ? e.textContent.replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim() : ''; };
+    const zeilen = [];
+    document.querySelectorAll('.form .f').forEach(f => {
+      const i = f.querySelector('input:not([type=range]),select'), sg = f.querySelector('.seg'), o = !i && sg ? sg.querySelector('button[aria-pressed=true]') : null;
+      const l = f.querySelector('label,.lbl') || (sg && $(sg.getAttribute('aria-labelledby') || ''));
+      if (f.offsetParent === null || f.closest('details:not([open])') || !l || zeilen.length > 6) return;
+      const u = f.querySelector('.in span');
+      const v = i ? (i.tagName === 'SELECT' ? i.options[i.selectedIndex].text : i.value + (u ? ' ' + u.textContent.trim() : '')) : o ? (o.dataset.kurz || o.firstChild.textContent).trim() : '';
+      if (v.trim()) zeilen.push([l.textContent.trim(), v]);
+    });
+    const W = 1080, P = 110, c = document.createElement('canvas'), H = 800 + zeilen.length * 66;
+    c.width = W; c.height = H;
+    const x = c.getContext('2d'), F = 'ui-monospace,Menlo,Consolas,"Courier New",monospace';
+    x.fillStyle = '#11553d'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fbf7ea'; x.beginPath(); x.moveTo(60, 70);
+    for (let k = 0; k <= 32; k++) x.lineTo(60 + k * 30, 70 + (k % 2 ? 16 : 0));
+    for (let k = 32; k >= 0; k--) x.lineTo(60 + k * 30, H - 70 - (k % 2 ? 16 : 0));
+    x.fill();
+    let y = 165;
+    const txt = (s, X, g, al, b, max) => { let z = g; do { x.font = (b ? '700 ' : '400 ') + z + 'px ' + F; z -= 1; } while (z > 18 && x.measureText(s).width > max); x.textAlign = al; x.fillText(s, X, y); };
+    const strich = () => { x.strokeStyle = '#8b877a'; x.lineWidth = 3; x.setLineDash([12, 10]); x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); x.setLineDash([]); };
+    x.fillStyle = '#1d1d1b';
+    txt(t('.head h1').toUpperCase(), W / 2, 52, 'center', 1, W - 2 * P); y += 52;
+    txt(new Date().toLocaleDateString('de-DE'), W / 2, 30, 'center', 0, 500); y += 46; strich(); y += 66;
+    zeilen.forEach(([a, b]) => { txt(b, W - P, 36, 'right', 1, 360); const bw = x.measureText(b).width; const mw = W - 2 * P - bw - 30; x.font = '400 30px ' + F; let z = a; while (z.length > 8 && x.measureText(z + '…').width > mw) z = z.slice(0, -1).trim(); txt(z === a ? a : z + '…', P, 36, 'left', 0, mw); y += 66; });
+    y -= 20; strich(); y += 72;
+    txt(t('.res .verdict').toUpperCase(), W / 2, 34, 'center', 1, W - 2 * P); y += 118;
+    txt(t('.res .big'), W / 2, 112, 'center', 1, W - 2 * P); y += 62; strich(); y += 62;
+    txt('Danke fürs Nachrechnen!', W / 2, 32, 'center', 0, W - 2 * P); y += 50;
+    txt('rechenlupe.de', W / 2, 40, 'center', 1, W - 2 * P);
+    return new Promise(ok => c.toBlob(ok, 'image/png'));
+  }
+
   /* ---------- Ergebnis teilen ---------- */
   function initShare() {
     const res = document.querySelector('.res');
     if (!res || !SHARE.ids.length) return;
     const wrap = document.createElement('div');
     wrap.className = 'share';
-    wrap.innerHTML = '<button type="button" class="share-btn">Ergebnis teilen</button><span class="share-msg" aria-live="polite"></span>';
+    wrap.innerHTML = '<button type="button" class="share-btn">Ergebnis teilen</button><button type="button" class="share-btn bon-btn">Als Kassenbon</button><span class="share-msg" aria-live="polite"></span>';
     res.appendChild(wrap);
     const msg = wrap.querySelector('.share-msg');
+    wrap.querySelector('.bon-btn').addEventListener('click', async () => {
+      const b = await bonBild(), name = 'Kassenbon Rechenlupe.png', f = new File([b], name, { type: 'image/png' });
+      try {
+        if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg.textContent = 'Bild gespeichert'; setTimeout(() => { msg.textContent = ''; }, 3000);
+    });
     wrap.querySelector('button').addEventListener('click', async () => {
       const q = new URLSearchParams();
       SHARE.ids.forEach(i => { const el = $(i); if (el && el.value.trim() !== '') q.set(i, el.value.trim()); });
@@ -942,7 +1001,7 @@
       $('k_sub').textContent = (diff >= 0 ? 'Als Käufer hast du am Ende mehr Vermögen' : 'Als Mieter, der die Differenz anlegt, hast du am Ende mehr Vermögen')
         + (be && diff >= 0 ? ', Kaufen liegt ab Jahr ' + be.j + ' vorn.' : '.') + ' Der Kaufpreis entspricht ' + fak.toFixed(1).replace('.', ',') + ' Jahreskaltmieten.';
       const f1 = r.first, row = (l, v, c) => '<div class="kb-r' + (c ? ' ' + c : '') + '"><span>' + l + '</span><b>' + v + '</b></div>';
-      $('k_tiles').innerHTML = '<div class="kb-m">Im ersten Monat zahlt der Käufer ' + eur(f1.rate + f1.inst) + ' (Rate ' + eur(f1.rate) + ' plus Instandhaltung ' + eur(f1.inst) + '), der Mieter ' + eur(f1.miete) + ' Miete. '
+      $('k_tiles').innerHTML = bild([['Vermögen als Käufer', Math.max(0, end.k), diff >= 0 ? 'e' : 'l', eur(end.k)], ['Vermögen als Mieter', Math.max(0, end.m), diff < 0 ? 'e' : 'l', eur(end.m)]]) + '<div class="kb-m">Im ersten Monat zahlt der Käufer ' + eur(f1.rate + f1.inst) + ' (Rate ' + eur(f1.rate) + ' plus Instandhaltung ' + eur(f1.inst) + '), der Mieter ' + eur(f1.miete) + ' Miete. '
         + (f1.diff > 0 ? 'Die Differenz von ' + eur(f1.diff) + ' legt der Mieter jeden Monat an.' : 'Die Differenz von ' + eur(-f1.diff) + ' legt der Käufer jeden Monat an.') + '</div>'
         + '<div class="kb"><div class="kb-c' + (diff >= 0 ? ' win' : '') + '"><p class="kb-h">Käufer nach ' + o.jahre + ' Jahren</p>'
         + row('Wert der Immobilie', eur(r.wert)) + row('minus Restschuld', r.schuld > 0.5 ? '− ' + eur(r.schuld) : '0 €')
