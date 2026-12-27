@@ -345,30 +345,57 @@
   }
 
   /* ---------- Inflation ---------- */
+  // Verbraucherpreisindex Deutschland, Jahresdurchschnitt, 2020 = 100 (Statistisches Bundesamt). VPI_HEUTE: letzter Monatswert
+  const VPI = {1991:61.9,1992:65,1993:67.9,1994:69.7,1995:71,1996:72,1997:73.4,1998:74,1999:74.5,2000:75.5,2001:77,2002:78.1,2003:78.9,2004:80.2,2005:81.5,2006:82.8,2007:84.7,2008:86.9,2009:87.2,2010:88.1,2011:90,2012:91.7,2013:93.1,2014:94,2015:94.5,2016:95,2017:96.4,2018:98.1,2019:99.5,2020:100,2021:103.1,2022:110.2,2023:116.7,2024:119.3,2025:121.9};
+  const VPI_HEUTE = { wert: 125.9, text: 'November 2026' };
   function initInflation() {
-    const ids = ['i_betrag', 'i_jahre', 'i_inf', 'i_zins'];
-    const save = remember('rechenlupe-inflation', ids, null);
+    const ids = ['i_betrag', 'i_jahre', 'i_inf', 'i_zins', 'i_jahr'];
+    const seg = { blick: 'vor' };
+    const save = remember('rechenlupe-inflation2', ids, seg);
+    const e2 = v => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+    const geld = v => v < 1000 && Math.abs(v - Math.round(v)) > 0.004 ? e2(v) : eur(v);
+    function zurueck(B) {
+      const j = VPI[$('i_jahr').value] ? $('i_jahr').value : '2000', q = VPI_HEUTE.wert / VPI[j], heute = B * q, rest = B / q;
+      const n = VPI_HEUTE.text.slice(-4) - j;
+      $('i_verdict').textContent = 'Was im Jahr ' + j + ' noch ' + geld(B) + ' gekostet hat, kostet heute im Schnitt';
+      $('i_big').textContent = geld(heute);
+      $('i_sub').textContent = 'Die Preise sind seitdem um ' + pct((q - 1) * 100) + ' gestiegen. Hast du ' + geld(B) + ' seit dem Jahr ' + j + ' ohne Zinsen liegen lassen, kaufst du damit heute nur noch so viel wie damals mit ' + geld(rest) + '.';
+      $('i_bars').innerHTML = tiles([['Betrag im Jahr ' + j, geld(B)], ['Dasselbe kostet heute', geld(heute), true], ['Kaufkraft, wenn es nur herumlag', geld(rest)]]);
+      $('i_kv').innerHTML = kv([
+        ['Durchschnittliche Inflation pro Jahr', pct((Math.pow(q, 1 / Math.max(1, n)) - 1) * 100)],
+        ['Preisindex ' + j, String(VPI[j].toFixed(1)).replace('.', ',')],
+        ['Preisindex ' + VPI_HEUTE.text, String(VPI_HEUTE.wert.toFixed(1)).replace('.', ',')],
+        ['Kaufkraftverlust ohne Zinsen', pct((1 - 1 / q) * 100)]
+      ]);
+      $('i_dm').hidden = +j > 2001;
+      bar('Heute', geld(heute));
+    }
     function calc() {
-      const B = num('i_betrag'), J = Math.max(1, Math.min(80, Math.round(num('i_jahre')))), inf = num('i_inf') / 100, z = num('i_zins') / 100;
+      const B = num('i_betrag'), rueck = seg.blick === 'rueck';
+      $('i_vor').hidden = rueck; $('i_rueck').hidden = !rueck; $('i_dm').hidden = true;
+      $('l_ibetrag').textContent = rueck ? 'Betrag damals' : 'Betrag heute';
+      if (rueck) { zurueck(B); save(); return; }
+      const J = Math.max(1, Math.min(80, Math.round(num('i_jahre')))), inf = num('i_inf') / 100, z = num('i_zins') / 100;
       const nominal = B * Math.pow(1 + z, J), real = nominal / Math.pow(1 + inf, J), need = B * Math.pow(1 + inf, J);
-      const loss = B - real;
-      $('i_verdict').textContent = 'In ' + J + ' Jahren ist das Geld noch so viel wert';
+      const loss = B - real, tag = (B - B * (1 + z) / (1 + inf)) / 365;
+      $('i_verdict').textContent = 'In ' + J + (J === 1 ? ' Jahr' : ' Jahren') + ' ist das Geld noch so viel wert';
       $('i_big').textContent = eur(real);
       $('i_sub').textContent = loss >= 0
-        ? 'Du verlierst ' + eur(loss) + ' Kaufkraft, das sind ' + pct(loss / Math.max(1, B) * 100) + '.'
+        ? 'Du verlierst ' + eur(loss) + ' Kaufkraft, das sind ' + pct(loss / Math.max(1, B) * 100) + '.' + (tag >= 0.01 ? ' Im ersten Jahr sind das im Schnitt ' + e2(tag) + ' pro Tag.' : '')
         : 'Deine Zinsen schlagen die Inflation: Du gewinnst ' + eur(-loss) + ' an Kaufkraft.';
-      const mx = Math.max(1, B, real);
-      const row = (l, v, c) => '<div class="row"><span>' + l + '</span><div class="track"><i class="' + c + '" style="width:' + (v / mx * 100).toFixed(1) + '%"></i></div><span class="num">' + eur(v) + '</span></div>';
-      $('i_bars').innerHTML = tiles([['Heute', eur(B)], ['Kaufkraft in ' + J + ' Jahren', eur(real), true], ['Nötig, um die Kaufkraft zu halten', eur(need)]]);
+      $('i_bars').innerHTML = tiles([['Heute', eur(B)], ['Kaufkraft in ' + J + (J === 1 ? ' Jahr' : ' Jahren'), eur(real), true], ['Nötig, um die Kaufkraft zu halten', eur(need)]]);
       $('i_kv').innerHTML = kv([
-        ['Kontostand nach ' + J + ' Jahren', eur(nominal)],
+        ['Kontostand nach ' + J + (J === 1 ? ' Jahr' : ' Jahren'), eur(nominal)],
         ['Betrag, der nötig wäre, um die Kaufkraft zu halten', eur(need)],
-        ['Preissteigerung insgesamt', pct((Math.pow(1 + inf, J) - 1) * 100)]
+        ['Preissteigerung insgesamt', pct((Math.pow(1 + inf, J) - 1) * 100)],
+        ['Zins, der die Inflation genau ausgleicht (vor Steuern)', pct(inf * 100)]
       ]);
       bar('Wert in ' + J + ' J.', eur(real));
       save();
     }
+    bindSeg(seg, calc);
     $('fi').addEventListener('input', calc);
+    $('fi').addEventListener('change', calc);
     $('fi').addEventListener('submit', e => e.preventDefault());
     calc();
   }
