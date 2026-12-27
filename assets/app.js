@@ -949,7 +949,7 @@
         + (r.depK > 0.5 ? row('plus angelegte Ersparnis', '+ ' + eur(r.depK)) : '') + row('Vermögen', eur(end.k), 'sum') + '</div>'
         + '<div class="kb-c' + (diff < 0 ? ' win' : '') + '"><p class="kb-h">Mieter nach ' + o.jahre + ' Jahren</p>'
         + row('Eigenkapital angelegt', eur(Math.max(0, o.ek))) + row('plus monatliche Ersparnis', '+ ' + eur(Math.max(0, r.einM - Math.max(0, o.ek))))
-        + row('plus Rendite darauf', '+ ' + eur(Math.max(0, r.depM - r.einM))) + row('Vermögen (Depot, vor Steuern)', eur(end.m), 'sum') + '</div></div>'
+        + row('plus Rendite darauf', '+ ' + eur(Math.max(0, r.depM - r.einM))) + row('Vermögen', eur(end.m), 'sum') + '<div class="kb-n" style="margin:4px 0 0">vor Steuern</div>' + '</div></div>'
         + '<p class="kb-n">Der Mieter besitzt keine Immobilie. Sein Vermögen entsteht, weil er das Eigenkapital nicht ins Haus steckt, sondern anlegt, und weil er jeden Monat weniger zahlt als der Käufer. Ohne dieses Anlegen hätte er am Ende nichts, dann gewinnt fast immer der Kauf.</p>';
       $('k_chart').innerHTML = chart(r.rows);
       let t = '<thead><tr><th>Nach</th><th>Käufer</th><th>Mieter</th></tr></thead><tbody>';
