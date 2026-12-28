@@ -643,6 +643,86 @@
     calc();
   }
 
+  /* ---------- Rentenbeginn ---------- */
+  // Regelaltersgrenze in Monaten, § 235 SGB VI
+  const regelalter = j => j >= 1964 ? 804 : 792 + Math.max(0, j - 1958) * 2;
+  // Bester Weg bei Start mit A Monaten: Faktor durch Abschlag oder Zuschlag. a35 und a45: Alter, in dem die Jahre voll sind. null = kein Anspruch
+  function rentenfaktor(A, R, a35, a45, sb) {
+    if (A >= R) return 1 + 0.005 * (A - R);
+    const w = [];
+    if (A >= 756 && A >= a35) w.push(1 - 0.003 * (R - A));
+    if (A >= R - 24 && A >= a45) w.push(1);
+    if (sb && A >= R - 60 && A >= a35) w.push(1 - 0.003 * Math.max(0, R - 24 - A));
+    return w.length ? Math.max(...w) : null;
+  }
+  function initBeginn() {
+    const ids = ['e_tag', 'e_mon', 'e_jahr', 'e_vj', 'e_rente', 'e_ab'], seg = { sb: 'nein' };
+    const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const save = remember('rechenlupe-beginn', ids, seg);
+    const p1 = v => new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(v) + ' %';
+    const alt = A => { const j = Math.floor(A / 12), m = A % 12; return j + (m ? ' Jahren und ' + m + (m === 1 ? ' Monat' : ' Monaten') : ' Jahren'); };
+    const kurz = A => A % 12 ? alt(A) : String(A / 12);
+    function calc() {
+      const d = +$('e_tag').value, geb = +$('e_jahr').value * 12 + +$('e_mon').value - 1, off = d === 1 ? 0 : 1;
+      const jetzt = new Date(), N = jetzt.getFullYear() * 12 + jetzt.getMonth();
+      const hatte = jetzt.getDate() >= d ? 0 : 1, heute = Math.max(0, N - geb - hatte), vjM = Math.max(0, num('e_vj')) * 12;
+      const datum = A => { const i = geb + A + off; return MON[i % 12] + ' ' + Math.floor(i / 12); };
+      const R = regelalter(+$('e_jahr').value), sb = seg.sb === 'ja', B = Math.max(0, num('e_rente'));
+      const naechster = Math.max(0, N + 1 - geb - off); // frühestens nächsten Monat
+      const a35 = heute + Math.max(0, 420 - vjM), a45 = heute + Math.max(0, 540 - vjM), a5 = heute + Math.max(0, 60 - vjM);
+      const zuwenig = vjM < 60 && a5 > R, f = A => zuwenig ? (A >= a5 ? 1 : null) : rentenfaktor(A, R, a35, a45, sb);
+      const T = Math.max(12, vjM + Math.max(0, R - heute));
+      const rente = A => Math.max(0, B * (zuwenig ? 1 : 1 + (A - R) / T)) * (f(A) || 0);
+      const reg = Math.max(R, a5, naechster);
+      let frueh = null, frei = null;
+      for (let A = naechster; A <= reg; A++) { const q = f(A); if (q === null) continue; if (frueh === null) frueh = A; if (q >= 1) { frei = A; break; } }
+      if (frueh === null || frueh > reg) frueh = reg;
+      if (frei === null) frei = reg;
+      const s = $('e_ab'), wunsch0 = +s.dataset.w || +s.value, mx = zuwenig ? reg : Math.max(840, reg);
+      s.min = frueh; s.max = mx; s.step = 1;
+      const W = Math.min(mx, Math.max(frueh, wunsch0)); s.value = W;
+      s.style.setProperty('--p', (mx > frueh ? (W - frueh) / (mx - frueh) * 100 : 0) + '%');
+      $('e_wtext').textContent = 'Mit ' + alt(W) + ', ab ' + datum(W);
+      const vorbei = naechster > R;
+      $('e_big').textContent = datum(frei);
+      $('e_sub').textContent = vorbei ? 'Du hast die Regelaltersgrenze schon erreicht. Du kannst die Rente jederzeit beantragen.'
+        : zuwenig ? 'Bis zur Regelaltersgrenze kommst du nicht auf die nötigen 5 Versicherungsjahre. Lass dich bei der Rentenversicherung beraten.'
+        : 'Dann bist du ' + alt(frei).replace('Jahren', 'Jahre').replace('Monaten', 'Monate') + ' alt' + (frei < R ? ' und hast ' + (sb && a45 > frei ? '35' : '45') + ' Versicherungsjahre voll, wenn du bis dahin ohne Lücke weiterarbeitest.' : '. Das ist deine Regelaltersgrenze.');
+      const z = [];
+      if (frueh < frei) z.push(['Frühestens mit ' + kurz(frueh) + ': ' + datum(frueh), rente(frueh), 'o']);
+      if (frei < reg) z.push(['Ohne Abzug mit ' + kurz(frei) + ': ' + datum(frei), rente(frei), 'e']);
+      z.push([(frei < reg ? 'Regulär' : 'Ohne Abzug') + ' mit ' + kurz(reg) + ': ' + datum(reg), rente(reg), 'd']);
+      $('e_tiles').innerHTML = bild(z);
+      const fw = f(W), rw = rente(W), rr = rente(reg), k = reg - W, holt = k > 0 && rr > rw ? reg + rw * k / (rr - rw) : 0;
+      $('e_wunsch').innerHTML = '<b>Dein Wunsch: ' + datum(W) + '.</b> Du bekommst etwa <b class="num">' + eur(rw) + '</b> brutto im Monat, ' + (Math.abs(rw - rr) < 1 ? vorbei || zuwenig ? 'nach deinen Angaben.' : 'so viel wie beim regulären Start.' : eur(Math.abs(rr - rw)) + (rw < rr ? ' weniger' : ' mehr') + ' als beim regulären Start.')
+        + (holt ? ' Dafür bekommst du ' + k + (k === 1 ? ' Monat' : ' Monate') + ' länger Rente. Wer bis zum regulären Start wartet, hat das ungefähr mit ' + Math.round(holt / 12) + ' Jahren aufgeholt.' : '');
+      const hin = [];
+      if (a35 > R && !vorbei) hin.push('Für einen früheren Start brauchst du mindestens 35 Versicherungsjahre. Die erreichst du bis zur Regelaltersgrenze nicht.');
+      else if (a45 > R && !sb && !vorbei) hin.push('45 Versicherungsjahre erreichst du bis zur Regelaltersgrenze nicht. Früher gehen geht deshalb nur mit Abzug.');
+      if (zuwenig) hin.length = 0;
+      if (+$('e_jahr').value >= 1968) hin.push('Für deinen Jahrgang sind Änderungen geplant, aber noch nicht beschlossen. Wir rechnen mit dem Recht von heute.');
+      $('e_hint').textContent = hin.join(' ');
+      $('e_kv').innerHTML = kv([
+        ['Regelaltersgrenze', alt(R).replace('Jahren', 'Jahre').replace('Monaten', 'Monate')],
+        ['35 Versicherungsjahre voll', a35 <= heute ? 'schon erreicht' : 'mit ' + alt(a35)],
+        ['45 Versicherungsjahre voll', a45 <= heute ? 'schon erreicht' : 'mit ' + alt(a45)],
+        [fw < 1 ? 'Abschlag bei deinem Wunsch' : fw > 1 ? 'Zuschlag bei deinem Wunsch' : 'Abschlag bei deinem Wunsch', p1(Math.abs(1 - fw) * 100)],
+        [W <= R ? 'Weniger durch fehlende Beiträge (geschätzt)' : 'Mehr durch weitere Beiträge (geschätzt)', eur(zuwenig ? 0 : Math.abs(B * (W - R) / T)) + ' / Monat'],
+        ['Rente bei deinem Wunsch, brutto', eur(rw)],
+        ['Rente beim regulären Start, brutto', eur(rr)]
+      ]);
+      bar('Ohne Abzug ab', datum(frei));
+      save();
+    }
+    const s = $('e_ab'); s.min = 720; s.max = 840;
+    s.dataset.w = s.value;
+    s.addEventListener('input', () => { s.dataset.w = s.value; });
+    bindSeg(seg, calc);
+    $('fe').addEventListener('input', calc);
+    $('fe').addEventListener('submit', e => e.preventDefault());
+    calc();
+  }
+
   /* ---------- Haushaltsrechner ---------- */
   function initHaushalt() {
     const ids = ['h_ein', 'h_miete', 'h_vertr', 'h_vers', 'h_mob', 'h_leb', 'h_frei', 'h_ein2', 'h_kredit', 'h_sonst'];
@@ -729,6 +809,7 @@
     k_jahre: [1, 50, 1], k_rend: [0, 12, 0.5],
     f_rend: [0, 12, 0.5],
     z_zins: [0, 12, 0.25], z_jahre: [1, 60, 1],
+    e_vj: [0, 50, 1],
     r_quote: [50, 100, 5], r_rend: [0, 10, 0.5]
   };
   function initSliders() {
@@ -791,7 +872,7 @@
       const l = f.querySelector('label,.lbl') || (sg && $(sg.getAttribute('aria-labelledby') || ''));
       if (f.offsetParent === null || f.closest('details:not([open])') || !l || zeilen.length > 6) return;
       const u = f.querySelector('.in span');
-      const v = i ? (i.tagName === 'SELECT' ? i.options[i.selectedIndex].text : i.value + (u ? ' ' + u.textContent.trim() : '')) : o ? (o.dataset.kurz || o.firstChild.textContent).trim() : '';
+      const v = i ? (i.tagName === 'SELECT' ? [...f.querySelectorAll('select')].map(q => q.options[q.selectedIndex].text).join(' ') : i.value + (u ? ' ' + u.textContent.trim() : '')) : o ? (o.dataset.kurz || o.firstChild.textContent).trim() : '';
       if (v.trim()) zeilen.push([l.textContent.trim(), v]);
     });
     const W = 1080, P = 110, c = document.createElement('canvas'), H = 800 + zeilen.length * 66;
@@ -1061,6 +1142,7 @@
   if ($('fb')) initBau();
   if ($('fz')) initZins();
   if ($('fr')) initRente();
+  if ($('fe')) initBeginn();
   const NOFMT = ['r_ab', 'f_jahr', 'n_alter', 'k_jahre'];
   const fmt = inp => { if (NOFMT.indexOf(inp.id) > -1) { inp.value = String(Math.round(num(inp.id)) || ''); return; } const v = num(inp.id); if (Number.isInteger(v) && Math.abs(v) >= 1000) inp.value = new Intl.NumberFormat('de-DE').format(v); };
   document.querySelectorAll('.in input').forEach(inp => { fmt(inp); inp.addEventListener('blur', () => fmt(inp)); });
