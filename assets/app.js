@@ -415,7 +415,7 @@
 
   /* ---------- Goldrechner ---------- */
   // Durchschnittlicher Goldpreis in Euro je Gramm Feingold, gerundet, je Kalenderjahr
-  const GOLD_JAHR = {2025:97.55,2024:70.96,2023:57.77,2022:55.01,2021:48.93,2020:49.83,2019:40.03,2018:34.56,2017:35.85,2016:36.33,2015:33.6,2014:30.64,2013:34.21,2012:41.73,2011:36.36,2010:29.77,2009:22.44,2008:19.07,2007:16.3,2006:15.46,2005:11.54,2004:10.58,2003:10.32,2002:10.58,2001:9.74,2000:9.74};
+  const GOLD_JAHR = {2026:122.63,2025:97.55,2024:70.96,2023:57.77,2022:55.01,2021:48.93,2020:49.83,2019:40.03,2018:34.56,2017:35.85,2016:36.33,2015:33.6,2014:30.64,2013:34.21,2012:41.73,2011:36.36,2010:29.77,2009:22.44,2008:19.07,2007:16.3,2006:15.46,2005:11.54,2004:10.58,2003:10.32,2002:10.58,2001:9.74,2000:9.74};
   function initGold() {
     const ids = ['g_gew', 'g_anz', 'g_jahr', 'g_preis', 'g_abz'];
     const seg = { art: 'schmuck', fein: '585', bar: '10' };
@@ -446,7 +446,7 @@
       const j = +$('g_jahr').value, alt = GOLD_JAHR[j];
       let t = [['Goldwert heute', wert, 'o'], ['Beim Händler etwa', ank, 'l']];
       if (alt && fg > 0) {
-        const damals = fg * alt, n = Math.max(0.5, 2026.96 - (j + 0.5)), pa = (Math.pow(wert / damals, 1 / n) - 1) * 100, ch = (wert / damals - 1) * 100;
+        const damals = fg * alt, n = Math.max(0.5, 2027.01 - (j + 0.5)), pa = (Math.pow(wert / damals, 1 / n) - 1) * 100, ch = (wert / damals - 1) * 100;
         t = [['Wert im Jahr ' + j, damals, 'l'], ['Wert heute', wert, 'o']];
         $('g_hist').textContent = (ch >= 0 ? 'Seit ' + j + ' ist der Goldwert um ' + p1(ch) + ' gestiegen, ' : 'Seit ' + j + ' ist der Goldwert um ' + p1(-ch) + ' gefallen, ') + 'im Schnitt ' + p1(pa) + ' pro Jahr. Damals kam beim Kauf noch der Aufschlag des Händlers dazu.';
       } else $('g_hist').textContent = '';
